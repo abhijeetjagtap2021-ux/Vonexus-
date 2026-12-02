@@ -1,0 +1,1 @@
+print(" : Shree ganeshay namah : ")
