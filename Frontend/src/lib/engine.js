@@ -24,10 +24,66 @@ const SEED_INPUTS = [
   },
 ]
 
+function isStoredState(value) {
+  return Boolean(
+    value &&
+    typeof value === 'object' &&
+    Array.isArray(value.notes) &&
+    value.notes.every((note) =>
+      note &&
+      typeof note === 'object' &&
+      typeof note.id === 'string' &&
+      typeof note.raw === 'string' &&
+      typeof note.createdAt === 'string' &&
+      typeof note.summary === 'string' &&
+      Array.isArray(note.people) &&
+      note.people.every((person) => person && typeof person.name === 'string' && typeof person.detail === 'string') &&
+      Array.isArray(note.expenses) &&
+      note.expenses.every((expense) =>
+        expense &&
+        typeof expense.amount === 'number' &&
+        typeof expense.description === 'string' &&
+        typeof expense.category === 'string',
+      ) &&
+      Array.isArray(note.receivables) &&
+      note.receivables.every((item) =>
+        item &&
+        typeof item.person === 'string' &&
+        typeof item.amount === 'number' &&
+        typeof item.reason === 'string',
+      ) &&
+      Array.isArray(note.tasks) &&
+      note.tasks.every((task) =>
+        task &&
+        typeof task.title === 'string' &&
+        typeof task.due === 'string' &&
+        typeof task.status === 'string',
+      ) &&
+      Array.isArray(note.actions) &&
+      note.actions.every((action) =>
+        action &&
+        typeof action.id === 'string' &&
+        typeof action.kind === 'string' &&
+        typeof action.title === 'string' &&
+        typeof action.detail === 'string' &&
+        typeof action.payload === 'string',
+      ),
+    ) &&
+    Array.isArray(value.report) &&
+    value.report.every((line) => typeof line === 'string') &&
+    value.sent &&
+    typeof value.sent === 'object' &&
+    !Array.isArray(value.sent),
+  )
+}
+
 export function loadState() {
   try {
     const saved = localStorage.getItem('vonexus-state-v1')
-    if (saved) return JSON.parse(saved)
+    if (saved) {
+      const parsed = JSON.parse(saved)
+      if (isStoredState(parsed)) return parsed
+    }
   } catch {
     /* use seed */
   }
@@ -139,7 +195,7 @@ export function parseNote(raw, createdAt = new Date().toISOString(), weekKind = 
       kind: 'UPI message',
       title: `Draft a ₹${item.amount} note for ${item.person}`,
       detail: 'Sample payment link only. VoxNexus does not send it.',
-      payload: `Hi ${item.person}, a reminder for ₹${item.amount} for the ${item.reason}.\nupi://pay?pa=demo@okdemo&pn=${encodeURIComponent(item.person)}&am=${item.amount}&cu=INR&tn=${encodeURIComponent(item.reason)}`,
+      payload: `Hi ${item.person}, a reminder for ₹${item.amount} for ${item.reason}.\nupi://pay?pa=demo@okdemo&pn=${encodeURIComponent(item.person)}&am=${item.amount}&cu=INR&tn=${encodeURIComponent(item.reason)}`,
     })
   }
 
@@ -203,14 +259,14 @@ export function searchMemory(notes, query) {
   const spent = best.expenses.reduce((total, expense) => total + expense.amount, 0)
   const parts = []
   if (person) {
-    parts.push(`On ${when}, you met ${person.name}${person.detail ? ` (${person.detail})` : ''}.`)
-    if (best.suggestion) parts.push(`He suggested ${best.suggestion}.`)
+    parts.push(`On ${when}, the note mentions ${person.name}${person.detail ? ` (${person.detail})` : ''}.`)
+    if (best.suggestion) parts.push(`The note records this suggestion: ${best.suggestion}.`)
   } else {
     parts.push(`On ${when}: ${best.summary}`)
   }
   if (spent > 0) parts.push(`That note records ₹${spent} spent.`)
   const owed = best.receivables[0]
-  if (owed) parts.push(`${owed.person} still has ₹${owed.amount} open for the ${owed.reason}.`)
+  if (owed) parts.push(`${owed.person} still has ₹${owed.amount} open for ${owed.reason}.`)
 
   return {
     answer: parts.join(' '),

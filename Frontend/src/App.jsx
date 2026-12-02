@@ -95,7 +95,12 @@ export default function App() {
         </div>
         <nav className="nav">
           {VIEWS.map(([id, label, level]) => (
-            <button key={id} className={view === id ? 'active' : ''} onClick={() => setView(id)}>
+            <button
+              key={id}
+              className={view === id ? 'active' : ''}
+              aria-current={view === id ? 'page' : undefined}
+              onClick={() => setView(id)}
+            >
               <small>{level}</small>
               {label}
             </button>
@@ -112,7 +117,7 @@ export default function App() {
             <p className="eyebrow">{today}</p>
             <h1>{VIEWS.find(([id]) => id === view)?.[1]}</h1>
           </div>
-          <p className="lede">
+          <p className="summary-pill">
             {state.notes.length} notes · ₹{insights.totalSpent} spent · {insights.openTasks.length} open tasks
           </p>
         </header>
@@ -198,7 +203,7 @@ function Ledger({ notes }) {
           </div>
         </article>
       )}
-      <article className="card">
+      <article className="card ledger-table">
         <h3>All notes</h3>
         <table>
           <thead>
