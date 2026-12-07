@@ -1,4 +1,29 @@
+import LandingPage from "./LandingPage";
 import { useEffect, useMemo, useState } from 'react'
+import {
+  Activity,
+  Archive,
+  ArrowDownRight,
+  ArrowUpRight,
+  Bell,
+  Brain,
+  CalendarDays,
+  CheckCircle2,
+  ChevronRight,
+  Clock3,
+  FileText,
+  LayoutDashboard,
+  Mic,
+  MicOff,
+  Plus,
+  Search,
+  Send,
+  Sparkles,
+  Wallet,
+  Users,
+  X,
+} from 'lucide-react'
+
 import {
   SAMPLE_NOTE,
   buildInsights,
@@ -11,15 +36,18 @@ import {
   searchMemory,
 } from './lib/engine.js'
 
+import './App.css'
+
 const VIEWS = [
-  ['capture', 'Capture', 'Level 1'],
-  ['ledger', 'Ledger', 'Level 1'],
-  ['dispatch', 'Dispatch', 'Level 2'],
-  ['memory', 'Memory', 'Level 3'],
-  ['insights', 'Insights', 'Level 4'],
+  { id: 'capture', label: 'Capture', icon: LayoutDashboard, level: 'LEVEL 1' },
+  { id: 'ledger', label: 'Ledger', icon: Archive, level: 'LEVEL 1' },
+  { id: 'dispatch', label: 'Dispatch', icon: Send, level: 'LEVEL 2' },
+  { id: 'memory', label: 'Memory', icon: Brain, level: 'LEVEL 3' },
+  { id: 'insights', label: 'Insights', icon: Activity, level: 'LEVEL 4' },
 ]
 
 export default function App() {
+  const [showApp, setShowApp] = useState(false)
   const [state, setState] = useState(loadState)
   const [view, setView] = useState('capture')
   const [draft, setDraft] = useState(SAMPLE_NOTE)
@@ -34,45 +62,62 @@ export default function App() {
 
   const insights = useMemo(() => buildInsights(state.notes), [state.notes])
   const memory = useMemo(() => searchMemory(state.notes, asked), [state.notes, asked])
-  const actions = state.notes.flatMap((note) => note.actions.map((action) => ({ ...action, note })))
+  const actions = state.notes.flatMap((note) =>
+    note.actions.map((action) => ({ ...action, note }))
+  )
 
   function addNote(raw) {
     const text = raw.trim()
     if (!text) return
+
     const note = parseNote(text)
-    setState((current) => ({ ...current, notes: [note, ...current.notes] }))
+    setState((current) => ({
+      ...current,
+      notes: [note, ...current.notes],
+    }))
+    setDraft('')
     setView('ledger')
   }
 
   function toggleListen() {
     const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition
+
     if (!Recognition) {
-      setSpeechNote('This browser has no speech recognition. Type the note, or use the sample.')
+      setSpeechNote('Speech recognition is unavailable in this browser. You can type your note instead.')
       return
     }
+
     const recognition = new Recognition()
     recognition.lang = 'en-IN'
     recognition.interimResults = false
+
     recognition.onstart = () => setListening(true)
     recognition.onend = () => setListening(false)
+
     recognition.onerror = () => {
       setListening(false)
-      setSpeechNote('The microphone did not return audio. You can still type the note.')
+      setSpeechNote('The microphone did not return audio. You can still type your note.')
     }
+
     recognition.onresult = (event) => {
-      const said = event.results[0][0].transcript
-      setDraft(said)
-      setSpeechNote('Transcript ready. Edit it, then process the note.')
+      setDraft(event.results[0][0].transcript)
+      setSpeechNote('Transcript ready. Review it and process your note.')
     }
+
     recognition.start()
   }
 
   function runAction(action) {
     setState((current) => {
-      const sent = { ...current.sent, [action.id]: new Date().toISOString() }
+      const sent = {
+        ...current.sent,
+        [action.id]: new Date().toISOString(),
+      }
+
       const report = action.kind === 'Progress report'
         ? [`${formatDay(action.note.createdAt)} — ${action.payload}`, ...current.report]
         : current.report
+
       return { ...current, sent, report }
     })
   }
@@ -81,174 +126,424 @@ export default function App() {
     weekday: 'long',
     day: 'numeric',
     month: 'long',
+    year: 'numeric',
   })
 
+  const currentView = VIEWS.find((item) => item.id === view)
+ if (!showApp) {
+  return <LandingPage onLaunch={() => setShowApp(true)} />
+}
   return (
-    <div className="app">
-      <aside className="rail">
+    <div className="app-shell">
+      <aside className="sidebar">
         <div className="brand">
-          <div className="mark">V</div>
-          <div>
+          <div className="brand-logo">
+            <Activity size={23} strokeWidth={2.5} />
+          </div>
+          <div className="brand-copy">
             <strong>VOXNEXUS</strong>
-            <span>Personal ERP</span>
+            <span>PERSONAL ERP</span>
           </div>
         </div>
-        <nav className="nav">
-          {VIEWS.map(([id, label, level]) => (
-            <button
-              key={id}
-              className={view === id ? 'active' : ''}
-              aria-current={view === id ? 'page' : undefined}
-              onClick={() => setView(id)}
-            >
-              <small>{level}</small>
-              {label}
-            </button>
-          ))}
+
+        <div className="workspace-label">WORKSPACE</div>
+
+        <nav className="sidebar-nav">
+          {VIEWS.map((item) => {
+            const Icon = item.icon
+
+            return (
+              <button
+                key={item.id}
+                className={`nav-item ${view === item.id ? 'active' : ''}`}
+                onClick={() => setView(item.id)}
+                aria-current={view === item.id ? 'page' : undefined}
+              >
+                <Icon size={19} />
+                <span>{item.label}</span>
+                {view === item.id && <ChevronRight size={16} className="nav-chevron" />}
+              </button>
+            )
+          })}
         </nav>
-        <p className="rail-note">
-          Notes stay in this browser. Calendar and UPI cards prepare the action. They do not send it.
-        </p>
+
+        <div className="sidebar-bottom">
+          <div className="sidebar-tip">
+            <div className="tip-icon"><Sparkles size={17} /></div>
+            <strong>Your personal workspace</strong>
+            <p>Your notes stay in this browser. Dispatch prepares actions but never sends them automatically.</p>
+          </div>
+
+          <div className="sidebar-profile">
+            <div className="profile-avatar">V</div>
+            <div>
+              <strong>My Workspace</strong>
+              <span>Personal account</span>
+            </div>
+            <div className="online-dot" />
+          </div>
+        </div>
       </aside>
 
-      <main className="stage">
-        <header className="top">
-          <div>
-            <p className="eyebrow">{today}</p>
-            <h1>{VIEWS.find(([id]) => id === view)?.[1]}</h1>
+      <main className="main-area">
+        <header className="topbar">
+          <div className="breadcrumb">
+            <span>Workspace</span>
+            <ChevronRight size={15} />
+            <strong>{currentView?.label}</strong>
           </div>
-          <p className="summary-pill">
-            {state.notes.length} notes · ₹{insights.totalSpent} spent · {insights.openTasks.length} open tasks
-          </p>
+
+          <div className="topbar-right">
+            <div className="date-display">
+              <CalendarDays size={16} />
+              <span>{today}</span>
+            </div>
+            <div className="topbar-divider" />
+            <div className="notification-button" title="Notifications">
+              <Bell size={19} />
+              <span />
+            </div>
+            <div className="top-avatar">V</div>
+          </div>
         </header>
 
-        {view === 'capture' && (
-          <section className="grid-2">
-            <article className="card composer">
-              <h2>Speak a 15-second note</h2>
-              <p className="lede">English or Hinglish. One note can hold a meeting, a deadline, and a payment.</p>
-              <textarea
-                aria-label="Voice note"
-                value={draft}
-                onChange={(event) => setDraft(event.target.value)}
-              />
-              <div className="row">
-                <button type="button" className={`ghost listen ${listening ? 'live' : ''}`} onClick={toggleListen}>
-                  <span className="pulse" />
-                  {listening ? 'Listening…' : 'Use microphone'}
-                </button>
-                <button type="button" className="ghost" onClick={() => setDraft(SAMPLE_NOTE)}>
-                  Use sample
-                </button>
-                <button type="button" className="primary" onClick={() => addNote(draft)} disabled={!draft.trim()}>
-                  Process note
-                </button>
-              </div>
-              {speechNote && <p className="meta">{speechNote}</p>}
-            </article>
-            <article className="card">
-              <h3>What Level 1 extracts</h3>
-              <div className="stack" style={{ marginTop: 14 }}>
-                <div className="chip"><strong>Journal</strong><span className="meta">The raw note, kept as said.</span></div>
-                <div className="chip"><strong>Tasks</strong><span className="meta">A deadline such as Friday 4 PM.</span></div>
-                <div className="chip"><strong>People</strong><span className="meta">Names from “met” and “collect from”.</span></div>
-                <div className="chip"><strong>Money</strong><span className="meta">Spend and amounts to collect.</span></div>
-              </div>
-            </article>
-          </section>
-        )}
+        <div className="page-content">
+          <div className="page-heading">
+            <div>
+              <p className="eyebrow">YOUR PERSONAL COMMAND CENTRE</p>
+              <h1>{view === 'capture' ? 'Good to see you.' : currentView?.label}</h1>
+              <p className="page-subtitle">
+                {view === 'capture' && 'Capture your thoughts. Let VoxNexus organise the rest.'}
+                {view === 'ledger' && 'Everything you have captured, organised in one place.'}
+                {view === 'dispatch' && 'Your prepared actions and progress reports.'}
+                {view === 'memory' && 'Find information from the notes you have saved.'}
+                {view === 'insights' && 'A clearer picture of your activity and spending.'}
+              </p>
+            </div>
 
-        {view === 'ledger' && <Ledger notes={state.notes} />}
-        {view === 'dispatch' && <Dispatch actions={actions} sent={state.sent} report={state.report} onRun={runAction} />}
-        {view === 'memory' && (
-          <Memory
-            query={query}
-            setQuery={setQuery}
-            onAsk={() => setAsked(query)}
-            answer={memory.answer}
-            matches={memory.matches}
-            asked={asked}
-          />
-        )}
-        {view === 'insights' && <Insights insights={insights} />}
+            {view !== 'capture' && (
+              <button className="button button-primary" onClick={() => setView('capture')}>
+                <Plus size={17} />
+                New note
+              </button>
+            )}
+          </div>
+
+          <section className="overview-stats">
+            <StatCard
+              icon={FileText}
+              label="Total notes"
+              value={state.notes.length}
+              detail="Saved in your workspace"
+            />
+            <StatCard
+              icon={Wallet}
+              label="Total spent"
+              value={`₹${insights.totalSpent}`}
+              detail="Across all recorded notes"
+            />
+            <StatCard
+              icon={CheckCircle2}
+              label="Open tasks"
+              value={insights.openTasks.length}
+              detail="Tasks to follow up"
+            />
+            <StatCard
+              icon={Clock3}
+              label="This week"
+              value={insights.thisWeek.length}
+              detail="Notes captured this week"
+            />
+          </section>
+
+          {view === 'capture' && (
+            <Capture
+              draft={draft}
+              setDraft={setDraft}
+              listening={listening}
+              speechNote={speechNote}
+              onListen={toggleListen}
+              onSample={() => {
+                setDraft(SAMPLE_NOTE)
+                setSpeechNote('')
+              }}
+              onProcess={() => addNote(draft)}
+            />
+          )}
+
+          {view === 'ledger' && <Ledger notes={state.notes} />}
+
+          {view === 'dispatch' && (
+            <Dispatch
+              actions={actions}
+              sent={state.sent}
+              report={state.report}
+              onRun={runAction}
+            />
+          )}
+
+          {view === 'memory' && (
+            <Memory
+              query={query}
+              setQuery={setQuery}
+              onAsk={() => setAsked(query)}
+              answer={memory.answer}
+              matches={memory.matches}
+              asked={asked}
+            />
+          )}
+
+          {view === 'insights' && <Insights insights={insights} />}
+        </div>
       </main>
+    </div>
+  )
+}
+
+function StatCard({ icon: Icon, label, value, detail }) {
+  return (
+    <article className="stat-card">
+      <div className="stat-card-top">
+        <span>{label}</span>
+        <div className="stat-icon"><Icon size={19} /></div>
+      </div>
+      <strong className="stat-value">{value}</strong>
+      <span className="stat-detail">{detail}</span>
+    </article>
+  )
+}
+
+function Capture({ draft, setDraft, listening, speechNote, onListen, onSample, onProcess }) {
+  return (
+    <section className="capture-layout">
+      <article className="panel capture-panel">
+        <div className="panel-heading">
+          <div>
+            <span className="section-kicker">QUICK CAPTURE</span>
+            <h2>What's on your mind?</h2>
+            <p>Speak naturally. VoxNexus will organise the details for you.</p>
+          </div>
+          <div className="panel-heading-icon"><Mic size={21} /></div>
+        </div>
+
+        <label className="field-label" htmlFor="note-draft">YOUR NOTE</label>
+        <textarea
+          id="note-draft"
+          className="note-input"
+          value={draft}
+          onChange={(event) => setDraft(event.target.value)}
+          placeholder="For example: Met Rahul today. Need to pay ₹2,000 for the hardware by Friday..."
+        />
+
+        <div className="capture-footer">
+          <div className="capture-tools">
+            <button
+              type="button"
+              className={`button button-secondary ${listening ? 'listening' : ''}`}
+              onClick={onListen}
+            >
+              {listening ? <MicOff size={17} /> : <Mic size={17} />}
+              {listening ? 'Listening...' : 'Voice input'}
+            </button>
+            <button type="button" className="text-button" onClick={onSample}>
+              Use sample
+            </button>
+          </div>
+
+          <button
+            type="button"
+            className="button button-primary"
+            onClick={onProcess}
+            disabled={!draft.trim()}
+          >
+            <Sparkles size={17} />
+            Process note
+          </button>
+        </div>
+
+        {speechNote && <p className="feedback-message">{speechNote}</p>}
+      </article>
+
+      <div className="capture-side">
+        <article className="panel extraction-panel">
+          <div className="section-kicker">INTELLIGENT ORGANISATION</div>
+          <h3>One note. Multiple insights.</h3>
+          <p className="panel-description">Your note is separated into useful information automatically.</p>
+
+          <div className="extraction-list">
+            <Extraction icon={FileText} title="Journal" detail="Your original note, preserved." />
+            <Extraction icon={CheckCircle2} title="Tasks" detail="Deadlines and things to do." />
+            <Extraction icon={Users} title="People" detail="Names and important connections." />
+            <Extraction icon={Wallet} title="Money" detail="Expenses and amounts to collect." />
+          </div>
+        </article>
+
+        <article className="mini-tip">
+          <div className="mini-tip-icon"><Sparkles size={18} /></div>
+          <div>
+            <strong>Make it natural</strong>
+            <p>English or Hinglish works. Just write or speak as you normally would.</p>
+          </div>
+        </article>
+      </div>
+    </section>
+  )
+}
+
+function Extraction({ icon: Icon, title, detail }) {
+  return (
+    <div className="extraction-item">
+      <div className="extraction-icon"><Icon size={18} /></div>
+      <div>
+        <strong>{title}</strong>
+        <span>{detail}</span>
+      </div>
+      <CheckCircle2 size={16} className="extraction-check" />
     </div>
   )
 }
 
 function Ledger({ notes }) {
   const latest = notes[0]
+
   return (
-    <section className="stack">
+    <section className="content-stack">
       {latest && (
-        <article className="card">
-          <p className="eyebrow">Latest split · {formatClock(latest.createdAt)}</p>
-          <h2>{latest.summary}</h2>
-          <div className="stats">
-            <div className="stat"><strong>{latest.tasks.length}</strong><span>Tasks</span></div>
-            <div className="stat"><strong>{latest.people.length}</strong><span>People</span></div>
-            <div className="stat"><strong>₹{latest.expenses.reduce((sum, item) => sum + item.amount, 0)}</strong><span>Spent</span></div>
-            <div className="stat"><strong>₹{latest.receivables.reduce((sum, item) => sum + item.amount, 0)}</strong><span>To collect</span></div>
+        <article className="panel">
+          <div className="panel-heading">
+            <div>
+              <span className="section-kicker">LATEST ENTRY · {formatClock(latest.createdAt)}</span>
+              <h2>{latest.summary}</h2>
+            </div>
+            <div className="status-badge"><CheckCircle2 size={14} /> Processed</div>
           </div>
+
+          <div className="ledger-stats">
+            <MiniStat label="Tasks" value={latest.tasks.length} />
+            <MiniStat label="People" value={latest.people.length} />
+            <MiniStat label="Spent" value={`₹${latest.expenses.reduce((sum, item) => sum + item.amount, 0)}`} />
+            <MiniStat label="To collect" value={`₹${latest.receivables.reduce((sum, item) => sum + item.amount, 0)}`} />
+          </div>
+
           <div className="chips">
             {latest.tasks.map((task) => (
-              <div className="chip" key={task.title}><strong>{task.title}</strong><span className="meta">Due {task.due}</span></div>
+              <div className="data-chip" key={task.title}>
+                <CheckCircle2 size={16} />
+                <div><strong>{task.title}</strong><span>Due {task.due}</span></div>
+              </div>
             ))}
             {latest.people.map((person) => (
-              <div className="chip" key={person.name}><strong>{person.name}</strong><span className="meta">{person.detail}</span></div>
+              <div className="data-chip" key={person.name}>
+                <Users size={16} />
+                <div><strong>{person.name}</strong><span>{person.detail}</span></div>
+              </div>
             ))}
             {latest.receivables.map((item) => (
-              <div className="chip" key={item.person}><strong>₹{item.amount} from {item.person}</strong><span className="meta">{item.reason}</span></div>
+              <div className="data-chip" key={item.person}>
+                <Wallet size={16} />
+                <div><strong>₹{item.amount} from {item.person}</strong><span>{item.reason}</span></div>
+              </div>
             ))}
           </div>
         </article>
       )}
-      <article className="card ledger-table">
-        <h3>All notes</h3>
-        <table>
-          <thead>
-            <tr><th>When</th><th>Note</th><th>Split</th></tr>
-          </thead>
-          <tbody>
-            {notes.map((note) => (
-              <tr key={note.id}>
-                <td>{formatDay(note.createdAt)}</td>
-                <td>{note.summary}</td>
-                <td className="meta">{note.tasks.length} tasks · {note.people.length} people · {note.expenses.length + note.receivables.length} money</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+
+      <article className="panel">
+        <div className="panel-heading table-heading">
+          <div>
+            <span className="section-kicker">YOUR RECORDS</span>
+            <h2>All notes</h2>
+          </div>
+          <span className="record-count">{notes.length} records</span>
+        </div>
+
+        {notes.length === 0 ? (
+          <EmptyState title="No notes yet" detail="Capture your first note to see it here." />
+        ) : (
+          <div className="table-wrap">
+            <table className="data-table">
+              <thead>
+                <tr><th>DATE</th><th>NOTE</th><th>EXTRACTED DATA</th></tr>
+              </thead>
+              <tbody>
+                {notes.map((note) => (
+                  <tr key={note.id}>
+                    <td className="table-date">{formatDay(note.createdAt)}</td>
+                    <td className="table-note">{note.summary}</td>
+                    <td>
+                      <span className="table-meta">
+                        {note.tasks.length} tasks · {note.people.length} people · {note.expenses.length + note.receivables.length} money
+                      </span>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
       </article>
     </section>
   )
 }
 
+function MiniStat({ label, value }) {
+  return (
+    <div className="ledger-stat">
+      <span>{label}</span>
+      <strong>{value}</strong>
+    </div>
+  )
+}
+
 function Dispatch({ actions, sent, report, onRun }) {
   return (
-    <section className="grid-2">
-      <div className="stack">
-        {actions.length === 0 && <p className="empty">Process a note to prepare actions.</p>}
+    <section className="two-column-layout">
+      <div className="content-stack">
+        <div className="section-heading">
+          <div><span className="section-kicker">READY TO PREPARE</span><h2>Suggested actions</h2></div>
+          <span className="record-count">{actions.length} actions</span>
+        </div>
+
+        {actions.length === 0 && (
+          <EmptyState title="No actions yet" detail="Process a note to prepare actions here." />
+        )}
+
         {actions.map((action) => (
-          <article className="action" key={action.id}>
-            <header>
+          <article className="action-card" key={action.id}>
+            <div className="action-card-heading">
               <div>
-                <span className="kind">{action.kind}</span>
+                <span className="action-kind">{action.kind}</span>
                 <h3>{action.title}</h3>
-                <p className="meta">{action.detail}</p>
+                <p>{action.detail}</p>
               </div>
-              <button type="button" className="copper" onClick={() => onRun(action)} disabled={Boolean(sent[action.id])}>
-                {sent[action.id] ? 'Ready' : 'Prepare'}
+              <button
+                type="button"
+                className={`button ${sent[action.id] ? 'button-complete' : 'button-primary'}`}
+                onClick={() => onRun(action)}
+                disabled={Boolean(sent[action.id])}
+              >
+                {sent[action.id] ? <CheckCircle2 size={16} /> : <Send size={16} />}
+                {sent[action.id] ? 'Prepared' : 'Prepare'}
               </button>
-            </header>
-            {sent[action.id] && <pre className="payload">{action.payload}</pre>}
+            </div>
+            {sent[action.id] && <pre className="payload-box">{action.payload}</pre>}
           </article>
         ))}
       </div>
-      <article className="card">
-        <h3>Progress review draft</h3>
-        <p className="lede">Paragraphs appear here after you prepare a report action.</p>
-        {report.length === 0 ? <p className="empty">No paragraphs yet.</p> : report.map((line) => <p key={line}>{line}</p>)}
+
+      <article className="panel report-panel">
+        <div className="report-icon"><FileText size={20} /></div>
+        <span className="section-kicker">YOUR SUMMARY</span>
+        <h2>Progress review</h2>
+        <p className="panel-description">Your prepared progress report paragraphs appear here.</p>
+
+        {report.length === 0 ? (
+          <EmptyState title="Nothing to report yet" detail="Prepare a progress report action to see it here." />
+        ) : (
+          <div className="report-lines">
+            {report.map((line, index) => <p key={`${line}-${index}`}>{line}</p>)}
+          </div>
+        )}
       </article>
     </section>
   )
@@ -256,73 +551,62 @@ function Dispatch({ actions, sent, report, onRun }) {
 
 function Memory({ query, setQuery, onAsk, answer, matches, asked }) {
   return (
-    <section className="stack">
-      <article className="card">
-        <h2>Ask the log</h2>
-        <p className="lede">Search runs on the notes stored in this browser. It quotes what was logged.</p>
-        <form className="search" onSubmit={(event) => { event.preventDefault(); onAsk() }}>
-          <input aria-label="Memory question" value={query} onChange={(event) => setQuery(event.target.value)} />
-          <button className="primary" type="submit">Search</button>
+    <section className="content-stack">
+      <article className="panel memory-panel">
+        <div className="memory-hero-icon"><Brain size={25} /></div>
+        <span className="section-kicker">YOUR PERSONAL KNOWLEDGE BASE</span>
+        <h2>Ask your memory.</h2>
+        <p className="panel-description">Search through your saved notes and find the details you need.</p>
+
+        <form
+          className="memory-search"
+          onSubmit={(event) => {
+            event.preventDefault()
+            onAsk()
+          }}
+        >
+          <Search size={19} />
+          <input
+            aria-label="Memory question"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            placeholder="Ask something about your notes..."
+          />
+          {query && (
+            <button type="button" className="clear-search" onClick={() => setQuery('')} aria-label="Clear search">
+              <X size={17} />
+            </button>
+          )}
+          <button className="button button-primary" type="submit">Search</button>
         </form>
-        {asked && <div className="answer">{answer}</div>}
-      </article>
-      <div className="chips">
-        {matches.map((note) => (
-          <article className="hit" key={note.id}>
-            <strong>{formatDay(note.createdAt)}</strong>
-            <span className="meta">{note.raw}</span>
-          </article>
-        ))}
-      </div>
-    </section>
-  )
-}
 
-function Insights({ insights }) {
-  const ratioText = insights.normal > 0 && insights.exam > 0
-    ? `Food delivery in the logged exam week is ₹${insights.exam}, about ${insights.ratio.toFixed(1)}× the quiet week (₹${insights.normal}).`
-    : 'Log a few food expenses and an exam week to see the comparison.'
-
-  return (
-    <section className="grid-2">
-      <div className="stack">
-        <article className="card">
-          <h2>Patterns in the log</h2>
-          <p>{ratioText}</p>
-          <div className="bars">
-            {insights.categories.map((category) => (
-              <div className="bar-row" key={category.name}>
-                <span>{category.name}</span>
-                <div className="track"><div className="fill" style={{ width: `${(category.amount / insights.maxCategory) * 100}%` }} /></div>
-                <strong>₹{category.amount}</strong>
-              </div>
-            ))}
+        {asked && (
+          <div className="memory-answer">
+            <div className="answer-label"><Sparkles size={15} /> MEMORY RESULT</div>
+            <p>{answer}</p>
           </div>
-        </article>
-        <article className="card">
-          <h3>Follow-ups past 30 days</h3>
-          {insights.stale.length === 0 ? <p className="empty">Everyone in the log was seen recently.</p> : insights.stale.map((person) => (
-            <div className="alert" key={person.name} style={{ marginTop: 10 }}>
-              <strong>{person.name}</strong>
-              <p className="meta">{person.days} days since {formatDay(person.lastSeen)}. {person.detail}</p>
-            </div>
-          ))}
-        </article>
-      </div>
-      <article className="card">
-        <p className="eyebrow">Digest · {nextSundayLabel()}</p>
-        <h3>This week’s logbook</h3>
-        <div className="stats" style={{ gridTemplateColumns: '1fr 1fr' }}>
-          <div className="stat"><strong>{insights.thisWeek.length}</strong><span>Notes this week</span></div>
-          <div className="stat"><strong>₹{insights.spentThisWeek}</strong><span>Spent this week</span></div>
-        </div>
-        {insights.thisWeek.length === 0 ? <p className="empty">No notes landed this week yet. Process the sample and it will show up here.</p> : (
-          <ul>
-            {insights.thisWeek.map((note) => <li key={note.id}>{note.summary}</li>)}
-          </ul>
         )}
-        <p className="meta">{insights.openTasks.length} tasks are still open across the whole log.</p>
       </article>
+
+      <div className="section-heading">
+        <div><span className="section-kicker">MATCHING RECORDS</span><h2>Relevant notes</h2></div>
+        <span className="record-count">{matches.length} matches</span>
+      </div>
+
+      {matches.length === 0 ? (
+        <EmptyState title="No matching notes" detail="Try another question or capture more notes." />
+      ) : (
+        <div className="memory-results">
+          {matches.map((note) => (
+            <article className="memory-result" key={note.id}>
+              <div className="memory-result-icon"><FileText size={18} /></div>
+              <div><strong>{formatDay(note.createdAt)}</strong><p>{note.raw}</p></div>
+              <ChevronRight size={17} />
+            </article>
+          ))}
+        </div>
+      )}
     </section>
   )
 }
+
