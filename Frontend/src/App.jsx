@@ -1,3 +1,4 @@
+import Calendar from "./pages/Calendar";
 import LandingPage from "./LandingPage";
 import { useEffect, useMemo, useState } from 'react'
 import {
@@ -42,9 +43,11 @@ const VIEWS = [
   { id: 'capture', label: 'Capture', icon: LayoutDashboard, level: 'LEVEL 1' },
   { id: 'ledger', label: 'Ledger', icon: Archive, level: 'LEVEL 1' },
   { id: 'dispatch', label: 'Dispatch', icon: Send, level: 'LEVEL 2' },
+  { id: 'calendar', label: 'Calendar', icon: CalendarDays, level: 'LEVEL 2' },  
   { id: 'memory', label: 'Memory', icon: Brain, level: 'LEVEL 3' },
   { id: 'insights', label: 'Insights', icon: Activity, level: 'LEVEL 4' },
 ]
+
 
 export default function App() {
   const [showApp, setShowApp] = useState(false)
@@ -216,6 +219,7 @@ export default function App() {
                 {view === 'capture' && 'Capture your thoughts. Let VoxNexus organise the rest.'}
                 {view === 'ledger' && 'Everything you have captured, organised in one place.'}
                 {view === 'dispatch' && 'Your prepared actions and progress reports.'}
+                {view === 'calendar' && <Calendar />}
                 {view === 'memory' && 'Find information from the notes you have saved.'}
                 {view === 'insights' && 'A clearer picture of your activity and spending.'}
               </p>
@@ -294,6 +298,7 @@ export default function App() {
           )}
 
           {view === 'insights' && <Insights insights={insights} />}
+          {view === 'calendar' && <Calendar />}
         </div>
       </main>
     </div>
