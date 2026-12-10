@@ -28,7 +28,10 @@ const REMINDER_OPTIONS = [
   { value: 60, label: "1 hour before" },
 ];
 
-export default function Calendar() {
+export default function Calendar({
+  suggestedEvent,
+  onSuggestionHandled,
+}) {
   // Load saved events
   const [events, setEvents] = useState(() => {
     try {
@@ -133,6 +136,43 @@ export default function Calendar() {
 
     resetForm();
   }
+  // Confirm and save an event suggested by Capture.
+function handleAcceptSuggestion() {
+  if (!suggestedEvent) return;
+
+  const eventDateTime = new Date(
+    `${suggestedEvent.date}T${suggestedEvent.time}`
+  );
+
+  if (eventDateTime.getTime() <= Date.now()) {
+    alert("This suggested event is no longer in the future.");
+    onSuggestionHandled?.();
+    return;
+  }
+
+  const newEvent = {
+    id: Date.now(),
+    title: suggestedEvent.title,
+    date: suggestedEvent.date,
+    time: suggestedEvent.time,
+    reminder: suggestedEvent.reminder ?? 15,
+    reminderSent: false,
+  };
+
+  setEvents((current) => [...current, newEvent]);
+  setSelectedDate(suggestedEvent.date);
+
+  setCurrentMonth(
+    new Date(
+      Number(suggestedEvent.date.slice(0, 4)),
+      Number(suggestedEvent.date.slice(5, 7)) - 1,
+      1
+    )
+  );
+
+  resetForm();
+  onSuggestionHandled?.();
+}
 
   // Load an event into the form for editing
   function handleEdit(event) {
@@ -292,6 +332,60 @@ export default function Calendar() {
 
         <CalendarDays size={35} />
       </div>
+      {/* Suggested Event from Capture */}
+{suggestedEvent && (
+  <div className="panel calendar-suggestion-panel">
+    <div>
+      <span className="section-kicker">
+        DETECTED FROM YOUR NOTE
+      </span>
+
+      <h3>Would you like to add this event?</h3>
+
+      <p>
+        <strong>{suggestedEvent.title}</strong>
+      </p>
+
+      <p>
+        <CalendarDays size={15} />
+        {" "}
+        {new Date(
+          `${suggestedEvent.date}T00:00:00`
+        ).toLocaleDateString("en-IN", {
+          day: "numeric",
+          month: "long",
+          year: "numeric",
+        })}
+      </p>
+
+      <p>
+        <Clock size={15} />
+        {" "}
+        {suggestedEvent.time}
+      </p>
+    </div>
+
+    <div className="calendar-suggestion-actions">
+      <button
+        type="button"
+        className="button button-primary"
+        onClick={handleAcceptSuggestion}
+      >
+        <CalendarCheck size={17} />
+        Add to Calendar
+      </button>
+
+      <button
+        type="button"
+        className="button"
+        onClick={() => onSuggestionHandled?.()}
+      >
+        <X size={17} />
+        Dismiss
+      </button>
+    </div>
+  </div>
+)}
 
       {/* Monthly Calendar Panel */}
       <div className="panel monthly-calendar-panel">

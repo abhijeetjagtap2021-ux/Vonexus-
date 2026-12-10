@@ -34,6 +34,7 @@ import {
   loadState,
   nextSundayLabel,
   parseNote,
+  parseCalendarSuggestion,
   saveState,
   searchMemory,
 } from "./lib/engine.js";
@@ -53,6 +54,7 @@ export default function App() {
   const [showApp, setShowApp] = useState(false);
   const [state, setState] = useState(loadState);
   const [view, setView] = useState("capture");
+  const [pendingCalendarEvent, setPendingCalendarEvent] = useState(null);
 
   const [draft, setDraft] = useState(SAMPLE_NOTE);
   const [listening, setListening] = useState(false);
@@ -92,22 +94,29 @@ export default function App() {
     note.actions.map((action) => ({ ...action, note }))
   );
 
-  function addNote(raw) {
-    const text = raw.trim();
+ function addNote(raw) {
+  const text = raw.trim();
 
-    if (!text) return;
+  if (!text) return;
 
-    const note = parseNote(text);
+  const note = parseNote(text);
+  const calendarSuggestion = parseCalendarSuggestion(text);
 
-    setState((current) => ({
-      ...current,
-      notes: [note, ...current.notes],
-    }));
+  setState((current) => ({
+    ...current,
+    notes: [note, ...current.notes],
+  }));
 
-    setDraft("");
-    setSpeechNote("");
+  setDraft("");
+  setSpeechNote("");
+
+  if (calendarSuggestion) {
+    setPendingCalendarEvent(calendarSuggestion);
+    setView("calendar");
+  } else {
     setView("ledger");
   }
+}
 
   function toggleListen() {
     if (recognitionRef.current && listening) {
@@ -433,7 +442,12 @@ export default function App() {
 
           {view === "insights" && <Insights insights={insights} />}
 
-          {view === "calendar" && <Calendar />}
+          {view === "calendar" && (
+  <Calendar
+    suggestedEvent={pendingCalendarEvent}
+    onSuggestionHandled={() => setPendingCalendarEvent(null)}
+  />
+)}
         </div>
       </main>
     </div>

@@ -369,3 +369,115 @@ export function nextSundayLabel(now = new Date()) {
   const when = copy.toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'short' })
   return `${when}, 9:00 PM`
 }
+// Detect a meeting or appointment from a captured note.
+export function parseCalendarSuggestion(raw, now = new Date()) {
+  const text = raw.trim();
+
+  const eventIntent =
+    /\b(meeting|meet|appointment|interview|call|class|lecture|presentation|session|visit|event)\b/i;
+
+  if (!eventIntent.test(text)) return null;
+
+  // Detect the event time.
+  const timeMatch = text.match(
+    /\b(?:at\s*)?(\d{1,2})(?::(\d{2}))?\s*(am|pm)\b|\b(?:at\s*)?([01]?\d|2[0-3]):([0-5]\d)\b/i
+  );
+
+  if (!timeMatch) return null;
+
+  let hours;
+  let minutes;
+
+  if (timeMatch[1]) {
+    hours = Number(timeMatch[1]);
+    minutes = Number(timeMatch[2] || 0);
+
+    const period = timeMatch[3]?.toLowerCase();
+
+    if (period === "pm" && hours !== 12) hours += 12;
+    if (period === "am" && hours === 12) hours = 0;
+  } else {
+    hours = Number(timeMatch[4]);
+    minutes = Number(timeMatch[5]);
+  }
+
+  if (hours > 23 || minutes > 59) return null;
+
+  const time = `${String(hours).padStart(2, "0")}:${String(minutes).padStart(2, "0")}`;
+
+  // Detect the event date.
+  const eventDate = new Date(now);
+  eventDate.setSeconds(0, 0);
+
+  let dateFound = false;
+
+  if (/\bday after tomorrow\b/i.test(text)) {
+    eventDate.setDate(eventDate.getDate() + 2);
+    dateFound = true;
+  } else if (/\btomorrow\b/i.test(text)) {
+    eventDate.setDate(eventDate.getDate() + 1);
+    dateFound = true;
+  } else if (/\btoday\b/i.test(text)) {
+    dateFound = true;
+  } else {
+    const weekdays = [
+      "sunday",
+      "monday",
+      "tuesday",
+      "wednesday",
+      "thursday",
+      "friday",
+      "saturday",
+    ];
+
+    const weekdayMatch = text.match(
+      /\b(?:on\s+)?(sunday|monday|tuesday|wednesday|thursday|friday|saturday)\b/i
+    );
+
+    if (weekdayMatch) {
+      const targetDay = weekdays.indexOf(weekdayMatch[1].toLowerCase());
+      let difference = (targetDay - eventDate.getDay() + 7) % 7;
+
+      if (difference === 0) difference = 7;
+
+      eventDate.setDate(eventDate.getDate() + difference);
+      dateFound = true;
+    }
+  }
+
+  if (!dateFound) return null;
+
+  const date = [
+    eventDate.getFullYear(),
+    String(eventDate.getMonth() + 1).padStart(2, "0"),
+    String(eventDate.getDate()).padStart(2, "0"),
+  ].join("-");
+
+  const eventDateTime = new Date(`${date}T${time}`);
+
+  if (eventDateTime.getTime() <= now.getTime()) return null;
+
+  // Remove the date and time from the original text to create the title.
+  let title = text
+    .replace(/\bday after tomorrow\b/gi, "")
+    .replace(/\btomorrow\b/gi, "")
+    .replace(/\btoday\b/gi, "")
+    .replace(
+      /\b(?:on\s+)?(?:sunday|monday|tuesday|wednesday|thursday|friday|saturday)\b/gi,
+      ""
+    )
+    .replace(timeMatch[0], "")
+    .replace(/\b(at|on)\b/gi, "")
+    .replace(/\s+/g, " ")
+    .replace(/^[\s,.-]+|[\s,.-]+$/g, "")
+    .trim();
+
+  if (!title) title = "New event";
+
+  return {
+    title,
+    date,
+    time,
+    reminder: 15,
+  };
+}
