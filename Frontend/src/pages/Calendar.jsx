@@ -10,6 +10,8 @@ import {
   CalendarCheck,
   CalendarClock,
 } from "lucide-react";
+
+// Format dates as YYYY-MM-DD
 function formatDateKey(date) {
   const year = date.getFullYear();
   const month = String(date.getMonth() + 1).padStart(2, "0");
@@ -27,6 +29,7 @@ const REMINDER_OPTIONS = [
 ];
 
 export default function Calendar() {
+  // Load saved events
   const [events, setEvents] = useState(() => {
     try {
       const saved = localStorage.getItem("voxnexus-events");
@@ -36,30 +39,38 @@ export default function Calendar() {
     }
   });
 
+  // Event form states
   const [title, setTitle] = useState("");
   const [date, setDate] = useState("");
   const [time, setTime] = useState("");
   const [reminder, setReminder] = useState("15");
   const [editingId, setEditingId] = useState(null);
   const [notificationStatus, setNotificationStatus] = useState("");
+
+  // Monthly calendar states
   const [currentMonth, setCurrentMonth] = useState(
-  () => new Date(new Date().getFullYear(), new Date().getMonth(), 1)
-);
+    () => new Date(new Date().getFullYear(), new Date().getMonth(), 1)
+  );
 
-const [selectedDate, setSelectedDate] = useState(
-  () => formatDateKey(new Date())
-);
-const [selectedEventId, setSelectedEventId] = useState(null);
-const [showEventDetails, setShowEventDetails] = useState(false);
+  const [selectedDate, setSelectedDate] = useState(
+    () => formatDateKey(new Date())
+  );
 
+  // Event popup state
+  const [selectedEventId, setSelectedEventId] = useState(null);
+  const [showEventDetails, setShowEventDetails] = useState(false);
+
+  // Save events whenever they change
   useEffect(() => {
     localStorage.setItem("voxnexus-events", JSON.stringify(events));
   }, [events]);
 
-  // Request permission for browser notifications.
+  // Enable browser notifications
   async function enableNotifications() {
     if (!("Notification" in window)) {
-      setNotificationStatus("This browser does not support notifications.");
+      setNotificationStatus(
+        "This browser does not support notifications."
+      );
       return;
     }
 
@@ -68,10 +79,13 @@ const [showEventDetails, setShowEventDetails] = useState(false);
     if (permission === "granted") {
       setNotificationStatus("Notifications enabled!");
     } else {
-      setNotificationStatus("Notification permission was not granted.");
+      setNotificationStatus(
+        "Notification permission was not granted."
+      );
     }
   }
 
+  // Reset event form
   function resetForm() {
     setTitle("");
     setDate("");
@@ -80,6 +94,7 @@ const [showEventDetails, setShowEventDetails] = useState(false);
     setEditingId(null);
   }
 
+  // Add or update an event
   function handleSubmit(e) {
     e.preventDefault();
 
@@ -119,6 +134,7 @@ const [showEventDetails, setShowEventDetails] = useState(false);
     resetForm();
   }
 
+  // Load an event into the form for editing
   function handleEdit(event) {
     setEditingId(event.id);
     setTitle(event.title);
@@ -127,6 +143,7 @@ const [showEventDetails, setShowEventDetails] = useState(false);
     setReminder(String(event.reminder ?? 0));
   }
 
+  // Delete an event
   function handleDelete(id) {
     setEvents((current) =>
       current.filter((event) => event.id !== id)
@@ -135,9 +152,12 @@ const [showEventDetails, setShowEventDetails] = useState(false);
     if (editingId === id) {
       resetForm();
     }
+
+    setShowEventDetails(false);
+    setSelectedEventId(null);
   }
 
-  // Check upcoming reminders while the page is open.
+  // Check upcoming reminders while the Calendar page is open
   useEffect(() => {
     if (!("Notification" in window)) return;
 
@@ -163,16 +183,17 @@ const [showEventDetails, setShowEventDetails] = useState(false);
           const reminderTime =
             eventTime - reminderMinutes * 60 * 1000;
 
-          if (
-            now >= reminderTime &&
-            now < eventTime
-          ) {
+          if (now >= reminderTime && now < eventTime) {
             new Notification("VoxNexus Reminder", {
               body: `${event.title} starts in ${reminderMinutes} minutes.`,
             });
 
             changed = true;
-            return { ...event, reminderSent: true };
+
+            return {
+              ...event,
+              reminderSent: true,
+            };
           }
 
           return event;
@@ -189,66 +210,81 @@ const [showEventDetails, setShowEventDetails] = useState(false);
     return () => clearInterval(interval);
   }, []);
 
+  // Sort events by date and time
   const sortedEvents = [...events].sort((a, b) =>
-    `${a.date}T${a.time}`.localeCompare(`${b.date}T${b.time}`)
+    `${a.date}T${a.time}`.localeCompare(
+      `${b.date}T${b.time}`
+    )
   );
+
+  // Monthly calendar calculations
   const year = currentMonth.getFullYear();
-const month = currentMonth.getMonth();
+  const month = currentMonth.getMonth();
 
-const firstDay = new Date(year, month, 1).getDay();
-const daysInMonth = new Date(year, month + 1, 0).getDate();
+  const firstDay = new Date(year, month, 1).getDay();
+  const daysInMonth = new Date(year, month + 1, 0).getDate();
 
-const calendarDays = Array.from({ length: 42 }, (_, index) => {
-  const day = index - firstDay + 1;
+  const calendarDays = Array.from(
+    { length: 42 },
+    (_, index) => {
+      const day = index - firstDay + 1;
 
-  if (day < 1 || day > daysInMonth) {
-    return null;
+      if (day < 1 || day > daysInMonth) {
+        return null;
+      }
+
+      return new Date(year, month, day);
+    }
+  );
+
+  // Events for selected date
+  const selectedDayEvents = sortedEvents.filter(
+    (event) => event.date === selectedDate
+  );
+
+  // Currently selected event for popup
+  const selectedEvent = events.find(
+    (event) => event.id === selectedEventId
+  );
+
+  // Change displayed month
+  function changeMonth(direction) {
+    setCurrentMonth(
+      new Date(year, month + direction, 1)
+    );
   }
 
-  return new Date(year, month, day);
-});
+  // Today's date
+  const today = new Date();
+  const todayString = formatDateKey(today);
 
-const selectedDayEvents = sortedEvents.filter(
-  (event) => event.date === selectedDate
-);
-
-function changeMonth(direction) {
-  setCurrentMonth(
-    new Date(year, month + direction, 1)
+  // Calendar statistics
+  const todayEvents = events.filter(
+    (event) => event.date === todayString
   );
-}
-  // Get today's date in local time
-const today = new Date();
-const todayString = [
-  today.getFullYear(),
-  String(today.getMonth() + 1).padStart(2, "0"),
-  String(today.getDate()).padStart(2, "0"),
-].join("-");
 
-// Calculate today's events
-const todayEvents = events.filter(
-  (event) => event.date === todayString
-);
+  const upcomingEvents = events.filter(
+    (event) =>
+      new Date(`${event.date}T${event.time}`).getTime() >
+      Date.now()
+  );
 
-// Calculate future events
-const upcomingEvents = events.filter(
-  (event) =>
-    new Date(`${event.date}T${event.time}`).getTime() > Date.now()
-);
-
-// Calculate active reminders for future events
-const activeReminders = upcomingEvents.filter(
-  (event) => Number(event.reminder ?? 0) > 0
-);
+  const activeReminders = upcomingEvents.filter(
+    (event) => Number(event.reminder ?? 0) > 0
+  );
 
   return (
     <section className="calendar-page">
+
+      {/* Calendar Heading */}
       <div className="calendar-heading">
         <div>
           <span className="section-kicker">
             PLAN YOUR SCHEDULE
           </span>
+
           <h2>My Calendar</h2>
+
           <p>
             Manage your meetings, reminders and upcoming events.
           </p>
@@ -256,271 +292,258 @@ const activeReminders = upcomingEvents.filter(
 
         <CalendarDays size={35} />
       </div>
+
+      {/* Monthly Calendar Panel */}
       <div className="panel monthly-calendar-panel">
-  <div className="monthly-calendar-header">
-    <div>
-      <h3>Monthly Calendar</h3>
-      <p>View and manage your scheduled events.</p>
-    </div>
-    {showEventDetails && selectedEventId !== null && (() => {
-  const selectedEvent = events.find(
-    (event) => event.id === selectedEventId
-  );
 
-  if (!selectedEvent) return null;
-
-  return (
-    <div
-      className="event-modal-overlay"
-      onClick={() => setShowEventDetails(false)}
-    >
-      <div
-        className="event-modal"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="event-modal-header">
+        {/* Monthly Calendar Header */}
+        <div className="monthly-calendar-header">
           <div>
-            <span>EVENT DETAILS</span>
-            <h3>{selectedEvent.title}</h3>
+            <h3>Monthly Calendar</h3>
+            <p>View and manage your scheduled events.</p>
           </div>
 
-          <button
-            type="button"
-            onClick={() => setShowEventDetails(false)}
-          >
-            <X size={20} />
-          </button>
-        </div>
+          <div className="month-navigation">
+            <button
+              type="button"
+              onClick={() => changeMonth(-1)}
+            >
+              ‹
+            </button>
 
-        <div className="event-modal-details">
-          <div>
-            <CalendarDays size={19} />
-            <span>
-              {new Date(
-                `${selectedEvent.date}T00:00:00`
-              ).toLocaleDateString("en-US", {
-                day: "numeric",
+            <strong>
+              {currentMonth.toLocaleDateString("en-US", {
                 month: "long",
                 year: "numeric",
               })}
-            </span>
-          </div>
+            </strong>
 
-          <div>
-            <Clock size={19} />
-            <span>{selectedEvent.time}</span>
-          </div>
-
-          <div>
-            <Bell size={19} />
-            <span>
-              {REMINDER_OPTIONS.find(
-                (option) =>
-                  option.value === Number(
-                    selectedEvent.reminder ?? 0
-                  )
-              )?.label || "No reminder"}
-            </span>
+            <button
+              type="button"
+              onClick={() => changeMonth(1)}
+            >
+              ›
+            </button>
           </div>
         </div>
 
-        <div className="event-modal-actions">
-          <button
-            type="button"
-            onClick={() => {
-              handleEdit(selectedEvent);
-              setShowEventDetails(false);
-              setSelectedEventId(null);
-            }}
-          >
-            <Pencil size={16} /> Edit Event
-          </button>
+        {/* Calendar Grid */}
+        <div className="calendar-grid">
 
-          <button
-            type="button"
-            onClick={() => {
-              handleDelete(selectedEvent.id);
-              setShowEventDetails(false);
-              setSelectedEventId(null);
-            }}
-          >
-            <Trash2 size={16} /> Delete Event
-          </button>
+          {["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map(
+            (day) => (
+              <div className="calendar-weekday" key={day}>
+                {day}
+              </div>
+            )
+          )}
+
+          {calendarDays.map((day, index) => {
+            if (!day) {
+              return (
+                <div
+                  className="calendar-day empty"
+                  key={`empty-${index}`}
+                />
+              );
+            }
+
+            const dateKey = formatDateKey(day);
+
+            const hasEvents = events.some(
+              (event) => event.date === dateKey
+            );
+
+            const isToday = dateKey === todayString;
+            const isSelected = dateKey === selectedDate;
+
+            return (
+              <button
+                type="button"
+                key={dateKey}
+                className={`calendar-day ${
+                  isToday ? "today" : ""
+                } ${isSelected ? "selected" : ""}`}
+                onClick={() => setSelectedDate(dateKey)}
+              >
+                <span>{day.getDate()}</span>
+
+                {hasEvents && (
+                  <span className="event-dot" />
+                )}
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Selected Date Events */}
+        <div className="selected-date-events">
+          <h4>
+            Events on{" "}
+            {new Date(
+              `${selectedDate}T00:00:00`
+            ).toLocaleDateString("en-US", {
+              day: "numeric",
+              month: "long",
+              year: "numeric",
+            })}
+          </h4>
+
+          {selectedDayEvents.length === 0 ? (
+            <p>No events scheduled for this date.</p>
+          ) : (
+            selectedDayEvents.map((event) => (
+              <div
+                className="selected-date-event"
+                key={event.id}
+              >
+                <button
+                  type="button"
+                  className="selected-event-info"
+                  onClick={() => {
+                    setSelectedEventId(event.id);
+                    setShowEventDetails(true);
+                  }}
+                >
+                  <strong>{event.title}</strong>
+                  <span>{event.time}</span>
+                </button>
+              </div>
+            ))
+          )}
         </div>
       </div>
-    </div>
-  );
-})()}
-    
 
-    <div className="month-navigation">
-      <button
-        type="button"
-        onClick={() => changeMonth(-1)}
-      >
-        ‹
-      </button>
-
-      <strong>
-        {currentMonth.toLocaleDateString("en-US", {
-          month: "long",
-          year: "numeric",
-        })}
-      </strong>
-
-      <button
-        type="button"
-        onClick={() => changeMonth(1)}
-      >
-        ›
-      </button>
-    </div>
-  </div>
-
-  <div className="calendar-grid">
-    {["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map(
-      (day) => (
-        <div className="calendar-weekday" key={day}>
-          {day}
-        </div>
-      )
-    )}
-
-    {calendarDays.map((day, index) => {
-      if (!day) {
-        return (
+      {/* Event Details Popup */}
+      {showEventDetails && selectedEvent && (
+        <div
+          className="event-modal-overlay"
+          onClick={() => setShowEventDetails(false)}
+        >
           <div
-            className="calendar-day empty"
-            key={`empty-${index}`}
-          />
-        );
-      }
+            className="event-modal"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="event-modal-header">
+              <div>
+                <span>EVENT DETAILS</span>
+                <h3>{selectedEvent.title}</h3>
+              </div>
 
-      const dateKey = formatDateKey(day);
+              <button
+                type="button"
+                onClick={() => setShowEventDetails(false)}
+                aria-label="Close event details"
+              >
+                <X size={20} />
+              </button>
+            </div>
 
-      const hasEvents = events.some(
-        (event) => event.date === dateKey
-      );
+            <div className="event-modal-details">
+              <div>
+                <CalendarDays size={19} />
 
-      const isToday = dateKey === formatDateKey(new Date());
-      const isSelected = dateKey === selectedDate;
+                <span>
+                  {new Date(
+                    `${selectedEvent.date}T00:00:00`
+                  ).toLocaleDateString("en-US", {
+                    day: "numeric",
+                    month: "long",
+                    year: "numeric",
+                  })}
+                </span>
+              </div>
 
-      return (
-        <button
-          type="button"
-          key={dateKey}
-          className={`calendar-day ${
-            isToday ? "today" : ""
-          } ${isSelected ? "selected" : ""}`}
-          onClick={() => setSelectedDate(dateKey)}
-        >
-          <span>{day.getDate()}</span>
-          {hasEvents && <span className="event-dot" />}
-        </button>
-      );
-    })}
-  </div>
+              <div>
+                <Clock size={19} />
+                <span>{selectedEvent.time}</span>
+              </div>
 
-  <div className="selected-date-events">
-    <h4>
-      Events on{" "}
-      {new Date(`${selectedDate}T00:00:00`).toLocaleDateString(
-        "en-US",
-        {
-          day: "numeric",
-          month: "long",
-          year: "numeric",
-        }
+              <div>
+                <Bell size={19} />
+
+                <span>
+                  {REMINDER_OPTIONS.find(
+                    (option) =>
+                      option.value ===
+                      Number(selectedEvent.reminder ?? 0)
+                  )?.label || "No reminder"}
+                </span>
+              </div>
+            </div>
+
+            <div className="event-modal-actions">
+              <button
+                type="button"
+                onClick={() => {
+                  handleEdit(selectedEvent);
+                  setShowEventDetails(false);
+                  setSelectedEventId(null);
+                }}
+              >
+                <Pencil size={16} />
+                Edit Event
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  handleDelete(selectedEvent.id);
+                }}
+              >
+                <Trash2 size={16} />
+                Delete Event
+              </button>
+            </div>
+          </div>
+        </div>
       )}
-    </h4>
 
-    {selectedDayEvents.length === 0 ? (
-      <p>No events scheduled for this date.</p>
-    ) : (
-      selectedDayEvents.map((event) => (
-        selectedDayEvents.map((event) => (
-  <div
-    className={`selected-date-event ${
-      selectedEventId === event.id ? "event-expanded" : ""
-    }`}
-    key={event.id}
-  >
-    <div
-      className="selected-event-info"
-     onClick={() => {
-  setSelectedEventId(event.id);
-  setShowEventDetails(true);
-}}
-    >
-      <strong>{event.title}</strong>
-      <span>{event.time}</span>
-    </div>
-
-    {selectedEventId === event.id && (
-      <div className="selected-event-actions">
-        <button
-          type="button"
-          onClick={() => {
-            handleEdit(event);
-            setSelectedEventId(null);
-          }}
-        >
-          <Pencil size={15} />
-          Edit
-        </button>
-
-        <button
-          type="button"
-          onClick={() => {
-            handleDelete(event.id);
-            setSelectedEventId(null);
-          }}
-        >
-          <Trash2 size={15} />
-          Delete
-        </button>
-      </div>
-    )}
-  </div>
-))
-      ))
-    )}
-  </div>
-</div>
+      {/* Calendar Overview Statistics */}
       <div className="calendar-stats">
 
-  <div className="calendar-stat-card">
-    <div className="calendar-stat-icon">
-      <CalendarCheck size={21} />
-    </div>
-    <div>
-      <h3>{todayEvents.length.toString().padStart(2, "0")}</h3>
-      <p>Today's Events</p>
-    </div>
-  </div>
+        <div className="calendar-stat-card">
+          <div className="calendar-stat-icon">
+            <CalendarCheck size={21} />
+          </div>
 
-  <div className="calendar-stat-card">
-    <div className="calendar-stat-icon">
-      <CalendarClock size={21} />
-    </div>
-    <div>
-      <h3>{upcomingEvents.length.toString().padStart(2, "0")}</h3>
-      <p>Upcoming Events</p>
-    </div>
-  </div>
+          <div>
+            <h3>
+              {todayEvents.length.toString().padStart(2, "0")}
+            </h3>
+            <p>Today's Events</p>
+          </div>
+        </div>
 
-  <div className="calendar-stat-card">
-    <div className="calendar-stat-icon">
-      <Bell size={21} />
-    </div>
-    <div>
-      <h3>{activeReminders.length.toString().padStart(2, "0")}</h3>
-      <p>Active Reminders</p>
-    </div>
-  </div>
+        <div className="calendar-stat-card">
+          <div className="calendar-stat-icon">
+            <CalendarClock size={21} />
+          </div>
 
-</div>
+          <div>
+            <h3>
+              {upcomingEvents.length.toString().padStart(2, "0")}
+            </h3>
+            <p>Upcoming Events</p>
+          </div>
+        </div>
 
+        <div className="calendar-stat-card">
+          <div className="calendar-stat-icon">
+            <Bell size={21} />
+          </div>
+
+          <div>
+            <h3>
+              {activeReminders.length.toString().padStart(2, "0")}
+            </h3>
+            <p>Active Reminders</p>
+          </div>
+        </div>
+
+      </div>
+
+      {/* Add / Edit Event Form */}
       <div className="panel calendar-form-panel">
         <h3>
           {editingId !== null ? (
@@ -528,11 +551,14 @@ const activeReminders = upcomingEvents.filter(
           ) : (
             <Plus size={18} />
           )}
+
           {editingId !== null ? "Edit Event" : "Add New Event"}
         </h3>
 
         <form onSubmit={handleSubmit}>
+
           <label>Event Name</label>
+
           <input
             value={title}
             onChange={(e) => setTitle(e.target.value)}
@@ -541,6 +567,7 @@ const activeReminders = upcomingEvents.filter(
           />
 
           <label>Date</label>
+
           <input
             type="date"
             value={date}
@@ -549,47 +576,60 @@ const activeReminders = upcomingEvents.filter(
           />
 
           <label>Time</label>
+
           <input
             type="time"
             value={time}
             onChange={(e) => setTime(e.target.value)}
             required
           />
+
+          {/* Reminder Settings */}
           <div className="reminder-card">
-  <div className="reminder-card-heading">
-    <div className="reminder-icon">
-      <Bell size={19} />
-    </div>
+            <div className="reminder-card-heading">
+              <div className="reminder-icon">
+                <Bell size={19} />
+              </div>
 
-    <div className="reminder-info">
-      <strong>Event Reminder</strong>
-      <span>Get notified before your event starts</span>
-    </div>
-  </div>
+              <div className="reminder-info">
+                <strong>Event Reminder</strong>
+                <span>
+                  Get notified before your event starts
+                </span>
+              </div>
+            </div>
 
-  <label htmlFor="event-reminder">Remind me</label>
+            <label htmlFor="event-reminder">
+              Remind me
+            </label>
 
-  <select
-    id="event-reminder"
-    className="reminder-select"
-    value={reminder}
-    onChange={(e) => setReminder(e.target.value)}
-  >
-    {REMINDER_OPTIONS.map((option) => (
-      <option key={option.value} value={option.value}>
-        {option.label}
-      </option>
-    ))}
-  </select>
-</div>
+            <select
+              id="event-reminder"
+              className="reminder-select"
+              value={reminder}
+              onChange={(e) => setReminder(e.target.value)}
+            >
+              {REMINDER_OPTIONS.map((option) => (
+                <option
+                  key={option.value}
+                  value={option.value}
+                >
+                  {option.label}
+                </option>
+              ))}
+            </select>
+          </div>
 
-          
-          <button className="button button-primary" type="submit">
+          <button
+            className="button button-primary"
+            type="submit"
+          >
             {editingId !== null ? (
               <Pencil size={17} />
             ) : (
               <Plus size={17} />
             )}
+
             {editingId !== null ? "Update Event" : "Add Event"}
           </button>
 
@@ -599,12 +639,15 @@ const activeReminders = upcomingEvents.filter(
               type="button"
               onClick={resetForm}
             >
-              <X size={17} /> Cancel Editing
+              <X size={17} />
+              Cancel Editing
             </button>
           )}
+
         </form>
       </div>
 
+      {/* Upcoming Events List */}
       <div className="panel calendar-events-panel">
         <h3>Upcoming Events</h3>
 
@@ -613,7 +656,8 @@ const activeReminders = upcomingEvents.filter(
           type="button"
           onClick={enableNotifications}
         >
-          <Bell size={17} /> Enable Browser Notifications
+          <Bell size={17} />
+          Enable Browser Notifications
         </button>
 
         {notificationStatus && (
@@ -621,23 +665,32 @@ const activeReminders = upcomingEvents.filter(
         )}
 
         {sortedEvents.length === 0 ? (
-          <p>No events scheduled yet. Add your first event!</p>
+          <p>
+            No events scheduled yet. Add your first event!
+          </p>
         ) : (
           sortedEvents.map((event) => (
-            <div className="calendar-event" key={event.id}>
+            <div
+              className="calendar-event"
+              key={event.id}
+            >
               <div>
                 <strong>{event.title}</strong>
+
                 <p>
                   <CalendarDays size={15} />
                   {event.date}
                   <Clock size={15} />
                   {event.time}
                 </p>
+
                 <p>
                   <Bell size={14} />
+
                   {REMINDER_OPTIONS.find(
                     (option) =>
-                      option.value === Number(event.reminder ?? 0)
+                      option.value ===
+                      Number(event.reminder ?? 0)
                   )?.label || "No reminder"}
                 </p>
               </div>
@@ -663,6 +716,7 @@ const activeReminders = upcomingEvents.filter(
           ))
         )}
       </div>
+
     </section>
   );
 }
