@@ -26,6 +26,7 @@ import {
   X,
   ArrowUpRight,
   ArrowDownRight,
+  Trash2,
 } from "lucide-react";
 
 import {
@@ -44,8 +45,9 @@ import {
 import "./App.css";
 
 const VIEWS = [
-  { id: "capture", label: "Capture", icon: LayoutDashboard, level: "LEVEL 1" },
-  { id: "ledger", label: "Ledger", icon: Archive, level: "LEVEL 1" },
+  { id: "dashboard", label: "Dashboard", icon: LayoutDashboard, level: "LEVEL 1" },
+  { id: "capture", label: "Capture", icon: Mic, level: "LEVEL 1" },
+  { id: "ledger", label: "Ledger", icon: Wallet, level: "LEVEL 1" },
   { id: "dispatch", label: "Dispatch", icon: Send, level: "LEVEL 2" },
   { id: "calendar", label: "Calendar", icon: CalendarDays, level: "LEVEL 2" },
   { id: "memory", label: "Memory", icon: Brain, level: "LEVEL 3" },
@@ -55,7 +57,7 @@ const VIEWS = [
 export default function App() {
   const [showApp, setShowApp] = useState(false);
   const [state, setState] = useState(loadState);
-  const [view, setView] = useState("capture");
+  const [view, setView] = useState("dashboard");
   const [pendingCalendarEvent, setPendingCalendarEvent] = useState(null);
 
  const [draft, setDraft] = useState(SAMPLE_NOTE);
@@ -258,10 +260,15 @@ const [transcript, setTranscript] = useState("");
               <p className="eyebrow">YOUR PERSONAL COMMAND CENTRE</p>
 
               <h1>
-                {view === "capture" ? "Good to see you." : currentView?.label}
-              </h1>
+   {view === "dashboard"
+    ? "Good to see you."
+    : currentView?.label}
+         </h1>
 
               <p className="page-subtitle">
+                {view === "dashboard" &&
+                  "Welcome to your personal command centre.Here's what's happening today."}
+
                 {view === "capture" &&
                   "Capture your thoughts. Let VoxNexus organise the rest."}
 
@@ -293,35 +300,13 @@ const [transcript, setTranscript] = useState("");
             )}
           </div>
 
-          <section className="overview-stats">
-            <StatCard
-              icon={FileText}
-              label="Total notes"
-              value={state.notes.length}
-              detail="Saved in your workspace"
-            />
-
-            <StatCard
-              icon={Wallet}
-              label="Total spent"
-              value={`₹${insights.totalSpent}`}
-              detail="Across all recorded notes"
-            />
-
-            <StatCard
-              icon={CheckCircle2}
-              label="Open tasks"
-              value={insights.openTasks.length}
-              detail="Tasks to follow up"
-            />
-
-            <StatCard
-              icon={Clock3}
-              label="This week"
-              value={insights.thisWeek.length}
-              detail="Notes captured this week"
-            />
-          </section>
+        {view === "dashboard" && (
+  <Dashboard
+    notes={state.notes}
+    insights={insights}
+    onNavigate={setView}
+  />
+)}
 
           {view === "capture" && (
             <Capture
@@ -339,8 +324,29 @@ const [transcript, setTranscript] = useState("");
             />
           )}
 
-          {view === "ledger" && <Ledger notes={state.notes} />}
-
+         {view === "ledger" && (
+  <Ledger
+    notes={state.notes}
+    transactions={state.transactions || []}
+    onAddTransaction={(transaction) => {
+      setState((current) => ({
+        ...current,
+        transactions: [
+          transaction,
+          ...(current.transactions || []),
+        ],
+      }));
+    }}
+    onDeleteNote={(noteId) => {
+      setState((current) => ({
+        ...current,
+        notes: current.notes.filter(
+          (note) => note.id !== noteId
+        ),
+      }));
+    }}
+  />
+)}
           {view === "dispatch" && (
             <Dispatch
               actions={actions}
@@ -395,6 +401,254 @@ function StatCard({ icon: Icon, label, value, detail }) {
 
 // Capture page with voice input.
 // Capture page with voice input.
+function Dashboard({ notes, insights, onNavigate }) {
+  const recentNotes = notes.slice(0, 4);
+  const allTasks = notes.flatMap((note) => note.tasks || []);
+
+const completedTasks = allTasks.filter(
+  (task) => task.status?.toLowerCase() === "completed"
+).length;
+
+const taskProgress = allTasks.length
+  ? Math.round((completedTasks / allTasks.length) * 100)
+  : 0;
+
+  const totalReceivables = notes
+    .flatMap((note) => note.receivables || [])
+    .reduce((sum, item) => sum + item.amount, 0);
+
+  return (
+    <section className="content-stack dashboard-content">
+      <div className="dashboard-welcome">
+        <div>
+          <span className="section-kicker">YOUR WORKSPACE OVERVIEW</span>
+          <h2>Your day, organised.</h2>
+          <p>Here's a quick look at your notes, finances and pending work.</p>
+        </div>
+
+        <button
+          className="button button-primary"
+          onClick={() => onNavigate("capture")}
+        >
+          <Plus size={17} /> Quick capture
+        </button>
+      </div>
+
+      <div className="dashboard-grid">
+  <article className="panel dashboard-card stat-expenses">
+    <div className="stat-card-top">
+      <span>Total expenses</span>
+      <div className="stat-icon">
+        <Wallet size={20} />
+      </div>
+    </div>
+    <strong className="stat-value">₹{insights.totalSpent}</strong>
+    <span className="stat-detail">Across recorded notes</span>
+    <div className="stat-card-accent" />
+  </article>
+
+  <article className="panel dashboard-card stat-tasks">
+    <div className="stat-card-top">
+      <span>Pending tasks</span>
+      <div className="stat-icon">
+        <Clock3 size={20} />
+      </div>
+    </div>
+    <strong className="stat-value">{insights.openTasks.length}</strong>
+    <span className="stat-detail">Tasks awaiting follow-up</span>
+
+    <div className="stat-progress">
+      <div className="stat-progress-heading">
+        <span>Task completion</span>
+        <strong>{taskProgress}%</strong>
+      </div>
+      <div className="stat-progress-track">
+        <div
+          className="stat-progress-fill"
+          style={{ width: `${taskProgress}%` }}
+        />
+      </div>
+    </div>
+  </article>
+
+  <article className="panel dashboard-card stat-receivables">
+    <div className="stat-card-top">
+      <span>Money to collect</span>
+      <div className="stat-icon">
+        <ArrowDownRight size={20} />
+      </div>
+    </div>
+    <strong className="stat-value">₹{totalReceivables}</strong>
+    <span className="stat-detail">Recorded receivables</span>
+    <div className="stat-card-accent" />
+  </article>
+
+  <article className="panel dashboard-card stat-notes">
+    <div className="stat-card-top">
+      <span>Notes this week</span>
+      <div className="stat-icon">
+        <FileText size={20} />
+      </div>
+    </div>
+    <strong className="stat-value">{insights.thisWeek.length}</strong>
+    <span className="stat-detail">Recently captured information</span>
+    <div className="stat-card-accent" />
+  </article>
+</div>
+      <div className="two-column-layout dashboard-overview-grid">
+  {/* RECENT ACTIVITY */}
+  <article className="panel dashboard-overview-card">
+    <div className="panel-heading">
+      <div>
+        <span className="section-kicker">RECENT ACTIVITY</span>
+        <h2>Your latest notes</h2>
+        <p className="overview-subtitle">Your recently captured information.</p>
+      </div>
+      <button className="text-button" onClick={() => onNavigate("ledger")}>
+        View all <ChevronRight size={15} />
+      </button>
+    </div>
+
+    {recentNotes.length === 0 ? (
+      <EmptyState
+        title="No notes yet"
+        detail="Your latest captured notes will appear here."
+      />
+    ) : (
+      <div className="dashboard-activity">
+        {recentNotes.map((note) => (
+          <div className="memory-result dashboard-activity-item" key={note.id}>
+            <div className="memory-result-icon">
+              <FileText size={18} />
+            </div>
+            <div className="dashboard-activity-details">
+              <strong>{formatDay(note.createdAt)}</strong>
+              <p>{note.summary}</p>
+            </div>
+          </div>
+        ))}
+      </div>
+    )}
+  </article>
+
+  {/* SPENDING OVERVIEW */}
+  <article className="panel dashboard-overview-card">
+    <div className="panel-heading">
+      <div>
+        <span className="section-kicker">SPENDING OVERVIEW</span>
+        <h2>Top categories</h2>
+        <p className="overview-subtitle">Where your money is going.</p>
+      </div>
+      <div className="overview-heading-icon">
+        <Wallet size={20} />
+      </div>
+    </div>
+
+    {insights.categories.length === 0 ? (
+      <EmptyState
+        title="No expenses recorded"
+        detail="Your spending breakdown will appear here after you capture expenses."
+      />
+    ) : (
+      <div className="category-list">
+        {insights.categories.slice(0, 4).map((category) => (
+          <div className="category-item" key={category.name}>
+            <div className="category-item-heading">
+              <strong>{category.name}</strong>
+              <span>₹{category.amount}</span>
+            </div>
+            <div className="category-track">
+              <div
+                className="category-fill"
+                style={{
+                  width: `${Math.min(
+                    (category.amount / insights.maxCategory) * 100,
+                    100
+                  )}%`,
+                }}
+              />
+            </div>
+          </div>
+        ))}
+      </div>
+    )}
+
+    <button
+      className="text-button dashboard-link"
+      onClick={() => onNavigate("ledger")}
+    >
+      Open Ledger <ChevronRight size={15} />
+    </button>
+  </article>
+</div>
+
+      <article className="panel task-tracker-panel">
+  <div className="panel-heading">
+    <div>
+      <span className="section-kicker">YOUR NEXT STEPS</span>
+      <h2>Task tracker</h2>
+      <p>Stay on top of your priorities.</p>
+    </div>
+    <button
+      className="text-button"
+      onClick={() => onNavigate("insights")}
+    >
+      View insights <ChevronRight size={15} />
+    </button>
+  </div>
+
+  <div className="task-tracker-progress">
+    <div className="task-tracker-progress-heading">
+      <div>
+        <strong>Overall progress</strong>
+        <span>{completedTasks} of {allTasks.length} tasks completed</span>
+      </div>
+      <strong className="task-progress-percentage">
+        {taskProgress}%
+      </strong>
+    </div>
+
+    <div className="task-tracker-progress-track">
+      <div
+        className="task-tracker-progress-fill"
+        style={{ width: `${taskProgress}%` }}
+      />
+    </div>
+  </div>
+
+  {insights.openTasks.length === 0 ? (
+    <div className="task-tracker-empty">
+      <CheckCircle2 size={28} />
+      <strong>You're all caught up!</strong>
+      <span>No pending tasks at the moment.</span>
+    </div>
+  ) : (
+    <div className="task-tracker-list">
+      {insights.openTasks.slice(0, 5).map((task, index) => (
+        <div
+          className="task-tracker-item"
+          key={`${task.title}-${index}`}
+        >
+          <div className="task-tracker-icon">
+            <CheckCircle2 size={19} />
+          </div>
+
+          <div className="task-tracker-details">
+            <strong>{task.title}</strong>
+            <span>Due {task.due}</span>
+          </div>
+
+          <span className="task-pending-badge">
+            Pending
+          </span>
+        </div>
+      ))}
+    </div>
+  )}
+</article>
+    </section>
+  );
+}
 function Capture({
   draft,
   setDraft,
@@ -412,7 +666,8 @@ function Capture({
             <span className="section-kicker">QUICK CAPTURE</span>
             <h2>What's on your mind?</h2>
             <p>
-              Speak naturally. VoxNexus will organise the details for you.
+              Turn your thoughts into organised information.
+              Speak naturally or type your note below.
             </p>
           </div>
 
@@ -479,7 +734,8 @@ function Capture({
           <h3>One note. Multiple insights.</h3>
 
           <p className="panel-description">
-            Your note is separated into useful information automatically.
+            VoxNexus automatically organises your information
+            into useful categories.
           </p>
 
           <div className="extraction-list">
@@ -517,8 +773,8 @@ function Capture({
           <div>
             <strong>Make it natural</strong>
             <p>
-              English or Hinglish works. Just write or speak as you normally
-              would.
+              English or Hinglish works. Speak or write
+              just as you normally would.
             </p>
           </div>
         </article>
@@ -544,11 +800,259 @@ function Extraction({ icon: Icon, title, detail }) {
 }
 
 // Ledger page.
-function Ledger({ notes }) {
+function Ledger({
+  notes,
+  transactions = [],
+  onAddTransaction,
+  onDeleteNote,
+}) {
+  const [type, setType] = useState("expense");
+  const [amount, setAmount] = useState("");
+  const [description, setDescription] = useState("");
+  const [category, setCategory] = useState("Food");
+  const [date, setDate] = useState(
+    new Date().toISOString().slice(0, 10)
+  );
+
   const latest = notes[0];
+
+  const noteExpenses = notes.flatMap((note) => note.expenses || []);
+
+  const totalIncome = transactions
+    .filter((item) => item.type === "income")
+    .reduce((sum, item) => sum + item.amount, 0);
+
+  const totalExpenses =
+    noteExpenses.reduce((sum, item) => sum + item.amount, 0) +
+    transactions
+      .filter((item) => item.type === "expense")
+      .reduce((sum, item) => sum + item.amount, 0);
+
+  const totalReceivables = notes
+    .flatMap((note) => note.receivables || [])
+    .reduce((sum, item) => sum + item.amount, 0);
+
+  function handleAddTransaction(event) {
+    event.preventDefault();
+
+    const numericAmount = Number(amount);
+
+    if (
+      !numericAmount ||
+      numericAmount <= 0 ||
+      !Number.isFinite(numericAmount) ||
+      !description.trim() ||
+      !date
+    ) {
+      return;
+    }
+
+    const transaction = {
+      id: String(Date.now()),
+      type,
+      amount: numericAmount,
+      description: description.trim(),
+      category,
+      date,
+    };
+
+    onAddTransaction(transaction);
+
+    setAmount("");
+    setDescription("");
+    setCategory("Food");
+  }
 
   return (
     <section className="content-stack">
+
+      <div className="dashboard-grid">
+        <article className="panel dashboard-card">
+          <div className="stat-card-top">
+            <span>Total income</span>
+            <ArrowDownRight size={19} />
+          </div>
+          <strong className="stat-value">₹{totalIncome}</strong>
+          <span className="stat-detail">Manually recorded income</span>
+        </article>
+
+        <article className="panel dashboard-card">
+          <div className="stat-card-top">
+            <span>Total expenses</span>
+            <ArrowUpRight size={19} />
+          </div>
+          <strong className="stat-value">₹{totalExpenses}</strong>
+          <span className="stat-detail">Notes and recorded transactions</span>
+        </article>
+
+        <article className="panel dashboard-card">
+          <div className="stat-card-top">
+            <span>Money to collect</span>
+            <Wallet size={19} />
+          </div>
+          <strong className="stat-value">₹{totalReceivables}</strong>
+          <span className="stat-detail">Outstanding receivables</span>
+        </article>
+      </div>
+
+      <article className="panel">
+        <div className="panel-heading">
+          <div>
+            <span className="section-kicker">FINANCIAL MANAGEMENT</span>
+            <h2>Add a transaction</h2>
+            <p>Record money received or money spent.</p>
+          </div>
+          <Wallet size={22} />
+        </div>
+
+       <form
+  onSubmit={handleAddTransaction}
+  className="content-stack transaction-form"
+>
+
+          <div className="field-group">
+            <label className="field-label">TRANSACTION TYPE</label>
+            <div className="chips">
+              <button
+                type="button"
+                className={`button ${
+                  type === "income" ? "button-primary" : "button-secondary"
+                }`}
+                onClick={() => setType("income")}
+              >
+                Income
+              </button>
+
+              <button
+                type="button"
+                className={`button ${
+                  type === "expense" ? "button-primary" : "button-secondary"
+                }`}
+                onClick={() => setType("expense")}
+              >
+                Expense
+              </button>
+            </div>
+          </div>
+
+          <div className="field-group">
+            <label className="field-label" htmlFor="finance-amount">
+              AMOUNT (₹)
+            </label>
+            <input
+              id="finance-amount"
+              type="number"
+              min="0.01"
+              step="0.01"
+              value={amount}
+              onChange={(event) => setAmount(event.target.value)}
+              placeholder="Enter amount"
+              required
+            />
+          </div>
+
+          <div className="field-group">
+            <label className="field-label" htmlFor="finance-description">
+              DESCRIPTION
+            </label>
+            <input
+              id="finance-description"
+              type="text"
+              value={description}
+              onChange={(event) => setDescription(event.target.value)}
+              placeholder="e.g. Freelance payment or groceries"
+              required
+            />
+          </div>
+
+          <div className="field-group">
+            <label className="field-label" htmlFor="finance-category">
+              CATEGORY
+            </label>
+            <select
+              id="finance-category"
+              value={category}
+              onChange={(event) => setCategory(event.target.value)}
+            >
+              <option>Food</option>
+              <option>Travel</option>
+              <option>Education</option>
+              <option>Shopping</option>
+              <option>Salary</option>
+              <option>Freelance</option>
+              <option>Business</option>
+              <option>Other</option>
+            </select>
+          </div>
+
+          <div className="field-group">
+            <label className="field-label" htmlFor="finance-date">
+              DATE
+            </label>
+            <input
+              id="finance-date"
+              type="date"
+              value={date}
+              onChange={(event) => setDate(event.target.value)}
+              required
+            />
+          </div>
+
+          <button type="submit" className="button button-primary">
+            <Plus size={17} />
+            Add transaction
+          </button>
+
+        </form>
+      </article>
+
+      <article className="panel transaction-form-panel">
+        <div className="panel-heading">
+          <div>
+            <span className="section-kicker">TRANSACTION HISTORY</span>
+            <h2>Your transactions</h2>
+          </div>
+          <span className="record-count">
+            {transactions.length} records
+          </span>
+        </div>
+
+        {transactions.length === 0 ? (
+          <EmptyState
+            title="No transactions yet"
+            detail="Add your first income or expense above."
+          />
+        ) : (
+          <div className="table-wrap">
+            <table className="data-table">
+              <thead>
+                <tr>
+                  <th>DATE</th>
+                  <th>DESCRIPTION</th>
+                  <th>CATEGORY</th>
+                  <th>TYPE</th>
+                  <th>AMOUNT</th>
+                </tr>
+              </thead>
+
+              <tbody>
+                {transactions.map((item) => (
+                  <tr key={item.id}>
+                    <td className="table-date">{item.date}</td>
+                    <td className="table-note">{item.description}</td>
+                    <td>{item.category}</td>
+                    <td>{item.type === "income" ? "Income" : "Expense"}</td>
+                    <td>
+                      {item.type === "income" ? "+" : "-"}₹{item.amount}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </article>
+
       {latest && (
         <article className="panel">
           <div className="panel-heading">
@@ -556,7 +1060,6 @@ function Ledger({ notes }) {
               <span className="section-kicker">
                 LATEST ENTRY · {formatClock(latest.createdAt)}
               </span>
-
               <h2>{latest.summary}</h2>
             </div>
 
@@ -585,40 +1088,6 @@ function Ledger({ notes }) {
               )}`}
             />
           </div>
-
-          <div className="chips">
-            {latest.tasks.map((task, index) => (
-              <div className="data-chip" key={`${task.title}-${index}`}>
-                <CheckCircle2 size={16} />
-                <div>
-                  <strong>{task.title}</strong>
-                  <span>Due {task.due}</span>
-                </div>
-              </div>
-            ))}
-
-            {latest.people.map((person, index) => (
-              <div className="data-chip" key={`${person.name}-${index}`}>
-                <Users size={16} />
-                <div>
-                  <strong>{person.name}</strong>
-                  <span>{person.detail}</span>
-                </div>
-              </div>
-            ))}
-
-            {latest.receivables.map((item, index) => (
-              <div className="data-chip" key={`${item.person}-${index}`}>
-                <Wallet size={16} />
-                <div>
-                  <strong>
-                    ₹{item.amount} from {item.person}
-                  </strong>
-                  <span>{item.reason}</span>
-                </div>
-              </div>
-            ))}
-          </div>
         </article>
       )}
 
@@ -628,7 +1097,6 @@ function Ledger({ notes }) {
             <span className="section-kicker">YOUR RECORDS</span>
             <h2>All notes</h2>
           </div>
-
           <span className="record-count">{notes.length} records</span>
         </div>
 
@@ -645,35 +1113,55 @@ function Ledger({ notes }) {
                   <th>DATE</th>
                   <th>NOTE</th>
                   <th>EXTRACTED DATA</th>
+                  <th>ACTIONS</th>
                 </tr>
               </thead>
 
               <tbody>
                 {notes.map((note) => (
-                  <tr key={note.id}>
-                    <td className="table-date">
-                      {formatDay(note.createdAt)}
-                    </td>
+                 <tr key={note.id}>
+  <td className="table-date">
+    {formatDay(note.createdAt)}
+  </td>
 
-                    <td className="table-note">{note.summary}</td>
+  <td className="table-note">{note.summary}</td>
 
-                    <td>
-                      <span className="table-meta">
-                        {note.tasks.length} tasks · {note.people.length} people
-                        · {note.expenses.length + note.receivables.length} money
-                      </span>
-                    </td>
-                  </tr>
+  <td>
+    <span className="table-meta">
+      {note.tasks.length} tasks · {note.people.length} people
+      · {note.expenses.length + note.receivables.length} money
+    </span>
+  </td>
+
+  <td>
+    <button
+      type="button"
+      className="delete-note-button"
+      onClick={() => {
+        const confirmed = window.confirm(
+          "Are you sure you want to delete this note?"
+        );
+
+        if (confirmed) {
+          onDeleteNote(note.id);
+        }
+      }}
+    >
+      <Trash2 size={15} />
+      Delete
+    </button>
+  </td>
+</tr>
                 ))}
               </tbody>
             </table>
           </div>
         )}
       </article>
+
     </section>
   );
 }
-
 function MiniStat({ label, value }) {
   return (
     <div className="ledger-stat">

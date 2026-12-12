@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect } from "react";
+import { useEffect, useRef, useState } from "react";
 
 export default function VoiceRecorder({ onRecordingComplete }) {
   const [isRecording, setIsRecording] = useState(false);
@@ -7,52 +7,22 @@ export default function VoiceRecorder({ onRecordingComplete }) {
   const [duration, setDuration] = useState(0);
 
   const mediaRecorderRef = useRef(null);
-  const streamRef = useRef(null);
   const chunksRef = useRef([]);
-  const startTimeRef = useRef(null);
-
-  useEffect(() => {
-    if (!isRecording) return;
-
-    const interval = setInterval(() => {
-      if (startTimeRef.current) {
-        setDuration(
-          Math.floor((Date.now() - startTimeRef.current) / 1000)
-        );
-      }
-    }, 500);
-
-    return () => clearInterval(interval);
-  }, [isRecording]);
+  const streamRef = useRef(null);
+  const timerRef = useRef(null);
 
   useEffect(() => {
     return () => {
+      clearInterval(timerRef.current);
+      streamRef.current?.getTracks().forEach((track) => track.stop());
       if (audioURL) URL.revokeObjectURL(audioURL);
-
-      if (streamRef.current) {
-        streamRef.current.getTracks().forEach((track) => track.stop());
-      }
     };
   }, [audioURL]);
-
-  function formatTime(seconds) {
-    const minutes = Math.floor(seconds / 60);
-    const remainingSeconds = seconds % 60;
-
-    return `${String(minutes).padStart(2, "0")}:${String(
-      remainingSeconds
-    ).padStart(2, "0")}`;
-  }
 
   async function startRecording() {
     try {
       setError("");
       setDuration(0);
-
-      if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) {
-        setError("Audio recording is not supported in this browser.");
-        return;
-      }
 
       const stream = await navigator.mediaDevices.getUserMedia({
         audio: true,
@@ -60,11 +30,6 @@ export default function VoiceRecorder({ onRecordingComplete }) {
 
       streamRef.current = stream;
       chunksRef.current = [];
-
-      if (audioURL) {
-        URL.revokeObjectURL(audioURL);
-        setAudioURL("");
-      }
 
       const recorder = new MediaRecorder(stream);
       mediaRecorderRef.current = recorder;
@@ -82,7 +47,6 @@ export default function VoiceRecorder({ onRecordingComplete }) {
 
         const url = URL.createObjectURL(audioBlob);
         setAudioURL(url);
-
         onRecordingComplete?.(audioBlob);
 
         stream.getTracks().forEach((track) => track.stop());
@@ -90,16 +54,14 @@ export default function VoiceRecorder({ onRecordingComplete }) {
       };
 
       recorder.start();
-      startTimeRef.current = Date.now();
       setIsRecording(true);
+
+      timerRef.current = setInterval(() => {
+        setDuration((previous) => previous + 1);
+      }, 1000);
     } catch (err) {
       setError("Microphone access denied or unavailable.");
-      console.error("Recording error:", err);
-
-      if (streamRef.current) {
-        streamRef.current.getTracks().forEach((track) => track.stop());
-        streamRef.current = null;
-      }
+      console.error(err);
     }
   }
 
@@ -109,131 +71,87 @@ export default function VoiceRecorder({ onRecordingComplete }) {
       mediaRecorderRef.current.state === "recording"
     ) {
       mediaRecorderRef.current.stop();
+      clearInterval(timerRef.current);
       setIsRecording(false);
     }
   }
 
   function clearRecording() {
-    if (audioURL) {
-      URL.revokeObjectURL(audioURL);
-    }
-
+    if (audioURL) URL.revokeObjectURL(audioURL);
     setAudioURL("");
     setDuration(0);
-    setError("");
   }
 
+  const formattedDuration = `${String(Math.floor(duration / 60)).padStart(2, "0")}:${String(duration % 60).padStart(2, "0")}`;
+
   return (
-    <section className="voice-recorder">
-      <div className="voice-recorder-heading">
-        <div>
-          <span className="voice-eyebrow">VOICE INPUT</span>
-          <h2>Voice Capture</h2>
-          <p>Turn your thoughts into organized notes with AI.</p>
+    <div className="voice-recorder">
+      <div className="recording-stage">
+        <div className={`recording-orb ${isRecording ? "active" : ""}`}>
+          <span className="recording-orb-inner">🎙️</span>
         </div>
 
-        <div className="voice-ai-tag">
-          <span className="voice-ai-dot" />
-          AI POWERED
-        </div>
-      </div>
-
-      <div className={`recording-stage ${isRecording ? "recording-active" : ""}`}>
-        <div className="recording-orbit">
-          <div className="recording-orbit-inner">
-            <span className="recording-mic-icon">🎙️</span>
-          </div>
-        </div>
-
-        <div className="recording-stage-copy">
-          <h3>
-            {isRecording
-              ? "Listening to you..."
-              : audioURL
-              ? "Recording ready"
-              : "Ready when you are"}
-          </h3>
-
+        <div className="recording-copy">
+          <h3>{isRecording ? "Listening to you..." : "Voice capture"}</h3>
           <p>
             {isRecording
               ? "Speak naturally. Your recording is in progress."
-              : audioURL
-              ? "Your audio has been captured successfully."
-              : "Tap the button below and start speaking."}
+              : "Record a thought and let VoxNexus organise it."}
           </p>
         </div>
 
-        <div className="recording-timer">
-          <span className={`timer-dot ${isRecording ? "timer-dot-active" : ""}`} />
-          {formatTime(duration)}
-        </div>
-
-        <div className="voice-waveform" aria-hidden="true">
-          {Array.from({ length: 29 }).map((_, index) => (
-            <span
-              key={index}
-              style={{
-                "--bar-height": `${12 + ((index * 17) % 28)}px`,
-                "--bar-delay": `${(index % 8) * 0.08}s`,
-              }}
-            />
-          ))}
-        </div>
-
-        <button
-          type="button"
-          className={`record-button ${isRecording ? "record-button-stop" : ""}`}
-          onClick={isRecording ? stopRecording : startRecording}
-        >
-          <span className="record-button-icon">
-            {isRecording ? "■" : "🎙"}
-          </span>
-          {isRecording ? "Stop Recording" : "Start Recording"}
-        </button>
-
-        <span className="recording-hint">
-          {isRecording
-            ? "Select stop when you have finished speaking"
-            : "Microphone access is required to record audio"}
-        </span>
+        <div className="recording-duration">{formattedDuration}</div>
       </div>
 
-      {error && (
-        <div className="voice-error" role="alert">
-          <span>!</span>
-          {error}
-        </div>
-      )}
+      <div className="recording-controls">
+        {!isRecording ? (
+          <button
+            type="button"
+            className="record-button"
+            onClick={startRecording}
+          >
+            <span>●</span> Start recording
+          </button>
+        ) : (
+          <button
+            type="button"
+            className="record-button stop"
+            onClick={stopRecording}
+          >
+            <span>■</span> Stop recording
+          </button>
+        )}
+
+        {isRecording && (
+          <span className="recording-live">
+            <span className="live-dot" /> Recording live
+          </span>
+        )}
+      </div>
+
+      {error && <p className="recording-error">{error}</p>}
 
       {audioURL && (
         <div className="audio-preview-card">
           <div className="audio-preview-heading">
-            <div className="audio-preview-icon">♫</div>
-
-            <div className="audio-preview-copy">
-              <strong>Recording Preview</strong>
-              <span>Your audio is ready to process</span>
+            <div>
+              <strong>Recording ready</strong>
+              <p>Your audio has been captured successfully.</p>
             </div>
-
-            <span className="audio-ready-label">READY</span>
+            <span className="audio-ready-icon">✓</span>
           </div>
 
-          <audio
-            className="voice-audio-player"
-            controls
-            src={audioURL}
-          />
+          <audio controls src={audioURL} />
 
           <button
             type="button"
             className="delete-recording-button"
             onClick={clearRecording}
           >
-            <span>×</span>
-            Delete Recording
+            Delete recording
           </button>
         </div>
       )}
-    </section>
+    </div>
   );
 }

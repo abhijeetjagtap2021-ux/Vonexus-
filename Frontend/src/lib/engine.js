@@ -37,27 +37,31 @@ function isStoredState(value) {
       typeof note.createdAt === 'string' &&
       typeof note.summary === 'string' &&
       Array.isArray(note.people) &&
-      note.people.every((person) => person && typeof person.name === 'string' && typeof person.detail === 'string') &&
+      note.people.every((person) =>
+        person &&
+        typeof person.name === 'string' &&
+        typeof person.detail === 'string'
+      ) &&
       Array.isArray(note.expenses) &&
       note.expenses.every((expense) =>
         expense &&
         typeof expense.amount === 'number' &&
         typeof expense.description === 'string' &&
-        typeof expense.category === 'string',
+        typeof expense.category === 'string'
       ) &&
       Array.isArray(note.receivables) &&
       note.receivables.every((item) =>
         item &&
         typeof item.person === 'string' &&
         typeof item.amount === 'number' &&
-        typeof item.reason === 'string',
+        typeof item.reason === 'string'
       ) &&
       Array.isArray(note.tasks) &&
       note.tasks.every((task) =>
         task &&
         typeof task.title === 'string' &&
         typeof task.due === 'string' &&
-        typeof task.status === 'string',
+        typeof task.status === 'string'
       ) &&
       Array.isArray(note.actions) &&
       note.actions.every((action) =>
@@ -66,14 +70,31 @@ function isStoredState(value) {
         typeof action.kind === 'string' &&
         typeof action.title === 'string' &&
         typeof action.detail === 'string' &&
-        typeof action.payload === 'string',
-      ),
+        typeof action.payload === 'string'
+      )
     ) &&
     Array.isArray(value.report) &&
     value.report.every((line) => typeof line === 'string') &&
     value.sent &&
     typeof value.sent === 'object' &&
-    !Array.isArray(value.sent),
+    !Array.isArray(value.sent) &&
+    (
+      value.transactions === undefined ||
+      (
+        Array.isArray(value.transactions) &&
+        value.transactions.every((transaction) =>
+          transaction &&
+          typeof transaction.id === 'string' &&
+          (transaction.type === 'income' || transaction.type === 'expense') &&
+          typeof transaction.amount === 'number' &&
+          Number.isFinite(transaction.amount) &&
+          transaction.amount > 0 &&
+          typeof transaction.description === 'string' &&
+          typeof transaction.category === 'string' &&
+          typeof transaction.date === 'string'
+        )
+      )
+    )
   )
 }
 
@@ -82,16 +103,22 @@ export function loadState() {
     const saved = localStorage.getItem('vonexus-state-v1')
     if (saved) {
       const parsed = JSON.parse(saved)
-      if (isStoredState(parsed)) return parsed
+      if (isStoredState(parsed)) {
+  return {
+    ...parsed,
+    transactions: parsed.transactions || [],
+  }
+}
     }
   } catch {
     /* use seed */
   }
-  return {
-    notes: SEED_INPUTS.map((item) => parseNote(item.raw, item.createdAt, item.weekKind)),
-    report: [],
-    sent: {},
-  }
+ return {
+  notes: SEED_INPUTS.map((item) => parseNote(item.raw, item.createdAt, item.weekKind)),
+  report: [],
+  sent: {},
+  transactions: [],
+}
 }
 
 export function saveState(state) {
