@@ -1,6 +1,9 @@
+import { transcribeAudio } from "./services/api";
 import Calendar from "./pages/Calendar";
 import LandingPage from "./LandingPage";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import VoiceRecorder from "./components/VoiceRecorder";
+import TranscriptPreview from "./components/TranscriptPreview";
 
 import {
   Activity,
@@ -14,7 +17,6 @@ import {
   FileText,
   LayoutDashboard,
   Mic,
-  MicOff,
   Plus,
   Search,
   Send,
@@ -56,12 +58,12 @@ export default function App() {
   const [view, setView] = useState("capture");
   const [pendingCalendarEvent, setPendingCalendarEvent] = useState(null);
 
-  const [draft, setDraft] = useState(SAMPLE_NOTE);
-  const [listening, setListening] = useState(false);
-  const [speechNote, setSpeechNote] = useState("");
-
-  const recognitionRef = useRef(null);
-
+ const [draft, setDraft] = useState(SAMPLE_NOTE);
+const [audioBlob, setAudioBlob] = useState(null);
+const [recordingStatus, setRecordingStatus] = useState(
+  "No audio recorded yet."
+);
+const [transcript, setTranscript] = useState("");
   const [query, setQuery] = useState(
     "Who knew about IoT sensors in October, and what did hardware cost?"
   );
@@ -71,14 +73,25 @@ export default function App() {
     saveState(state);
   }, [state]);
 
-  useEffect(() => {
-    return () => {
-      if (recognitionRef.current) {
-        recognitionRef.current.abort();
-        recognitionRef.current = null;
-      }
-    };
-  }, []);
+ async function handleRecordingComplete(blob) {
+  setAudioBlob(blob);
+  setTranscript("");
+
+  setRecordingStatus("Sending audio for transcription...");
+
+  try {
+    const result = await transcribeAudio(blob);
+
+    setTranscript(result.transcript || "");
+    setRecordingStatus("Transcription completed successfully!");
+  } catch (error) {
+    console.error("Transcription error:", error);
+
+    setRecordingStatus(
+      "Transcription failed. Please check the backend connection."
+    );
+  }
+}
 
   const insights = useMemo(
     () => buildInsights(state.notes),
@@ -108,7 +121,6 @@ export default function App() {
   }));
 
   setDraft("");
-  setSpeechNote("");
 
   if (calendarSuggestion) {
     setPendingCalendarEvent(calendarSuggestion);
@@ -117,93 +129,6 @@ export default function App() {
     setView("ledger");
   }
 }
-
-  function toggleListen() {
-    if (recognitionRef.current && listening) {
-      recognitionRef.current.stop();
-      return;
-    }
-
-    const Recognition =
-      window.SpeechRecognition || window.webkitSpeechRecognition;
-
-    if (!Recognition) {
-      setSpeechNote(
-        "Speech recognition is unavailable in this browser. You can type your note instead."
-      );
-      return;
-    }
-
-    const recognition = new Recognition();
-
-    recognition.lang = "en-IN";
-    recognition.interimResults = true;
-    recognition.continuous = true;
-
-    recognitionRef.current = recognition;
-
-    const startingDraft = draft.trim();
-
-    recognition.onstart = () => {
-      setListening(true);
-      setSpeechNote("Listening... Speak naturally.");
-    };
-
-    recognition.onresult = (event) => {
-      let transcript = "";
-
-      for (let i = 0; i < event.results.length; i++) {
-        transcript += event.results[i][0].transcript + " ";
-      }
-
-      const updatedDraft = [startingDraft, transcript.trim()]
-        .filter(Boolean)
-        .join(" ");
-
-      setDraft(updatedDraft);
-      setSpeechNote("Live transcription is active.");
-    };
-
-    recognition.onerror = (event) => {
-      setListening(false);
-      recognitionRef.current = null;
-
-      if (event.error === "not-allowed") {
-        setSpeechNote(
-          "Microphone permission denied. Please allow microphone access in your browser."
-        );
-      } else if (event.error === "no-speech") {
-        setSpeechNote("No speech detected. Please try speaking again.");
-      } else {
-        setSpeechNote(
-          "Something went wrong with the microphone. Please try again."
-        );
-      }
-    };
-
-    recognition.onend = () => {
-      setListening(false);
-      recognitionRef.current = null;
-
-      setSpeechNote(
-        "Recording stopped. Review your transcript and process your note."
-      );
-    };
-
-    try {
-      recognition.start();
-    } catch {
-      setListening(false);
-      recognitionRef.current = null;
-      setSpeechNote("Could not start the microphone. Please try again.");
-    }
-  }
-
-  function stopListening() {
-    if (recognitionRef.current) {
-      recognitionRef.current.stop();
-    }
-  }
 
   function runAction(action) {
     setState((current) => {
@@ -402,17 +327,13 @@ export default function App() {
             <Capture
               draft={draft}
               setDraft={setDraft}
-              listening={listening}
-              speechNote={speechNote}
-              onListen={toggleListen}
-              onStop={stopListening}
+              transcript={transcript}
+              recordingStatus={recordingStatus}
+              onRecordingComplete={handleRecordingComplete}
               onSample={() => {
-                stopListening();
                 setDraft(SAMPLE_NOTE);
-                setSpeechNote("");
               }}
               onProcess={() => {
-                stopListening();
                 addNote(draft);
               }}
             />
@@ -473,13 +394,13 @@ function StatCard({ icon: Icon, label, value, detail }) {
 }
 
 // Capture page with voice input.
+// Capture page with voice input.
 function Capture({
   draft,
   setDraft,
-  listening,
-  speechNote,
-  onListen,
-  onStop,
+  recordingStatus,
+  transcript,
+  onRecordingComplete,
   onSample,
   onProcess,
 }) {
@@ -490,7 +411,9 @@ function Capture({
           <div>
             <span className="section-kicker">QUICK CAPTURE</span>
             <h2>What's on your mind?</h2>
-            <p>Speak naturally. VoxNexus will organise the details for you.</p>
+            <p>
+              Speak naturally. VoxNexus will organise the details for you.
+            </p>
           </div>
 
           <div className="panel-heading-icon">
@@ -498,39 +421,42 @@ function Capture({
           </div>
         </div>
 
-        <label className="field-label" htmlFor="note-draft">
-          YOUR NOTE
-        </label>
+        <div className="capture-input-section">
+          <label className="field-label" htmlFor="note-draft">
+            WRITE YOUR NOTE
+          </label>
 
-        <textarea
-          id="note-draft"
-          className="note-input"
-          value={draft}
-          onChange={(event) => setDraft(event.target.value)}
-          placeholder="For example: Met Rahul today. Need to pay ₹2,000 for the hardware by Friday..."
+          <textarea
+            id="note-draft"
+            className="note-input"
+            value={draft}
+            onChange={(event) => setDraft(event.target.value)}
+            placeholder="For example: Met Rahul today. Need to pay ₹2,000 for the hardware by Friday..."
+          />
+        </div>
+
+        <div className="capture-divider">
+          <span>OR USE YOUR VOICE</span>
+        </div>
+
+        <VoiceRecorder
+          onRecordingComplete={onRecordingComplete}
         />
 
-        <div className="capture-footer">
-          <div className="capture-tools">
-            <button
-              type="button"
-              className={`button button-secondary ${
-                listening ? "listening" : ""
-              }`}
-              onClick={onListen}
-            >
-              {listening ? <MicOff size={17} /> : <Mic size={17} />}
-              {listening ? "Stop recording" : "Voice input"}
-            </button>
+        <TranscriptPreview transcript={transcript} />
 
-            <button
-              type="button"
-              className="text-button"
-              onClick={onSample}
-            >
-              Use sample
-            </button>
-          </div>
+        <p className="feedback-message" aria-live="polite">
+          {recordingStatus}
+        </p>
+
+        <div className="capture-footer">
+          <button
+            type="button"
+            className="text-button"
+            onClick={onSample}
+          >
+            Use sample
+          </button>
 
           <button
             type="button"
@@ -542,17 +468,13 @@ function Capture({
             Process note
           </button>
         </div>
-
-        {speechNote && (
-          <p className="feedback-message" aria-live="polite">
-            {speechNote}
-          </p>
-        )}
       </article>
 
       <div className="capture-side">
         <article className="panel extraction-panel">
-          <div className="section-kicker">INTELLIGENT ORGANISATION</div>
+          <div className="section-kicker">
+            INTELLIGENT ORGANISATION
+          </div>
 
           <h3>One note. Multiple insights.</h3>
 
@@ -604,7 +526,6 @@ function Capture({
     </section>
   );
 }
-
 function Extraction({ icon: Icon, title, detail }) {
   return (
     <div className="extraction-item">
