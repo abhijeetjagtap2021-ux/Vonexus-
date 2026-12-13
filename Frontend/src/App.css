@@ -3152,3 +3152,859 @@ button:disabled {
     padding: 18px;
   }
 }
+/* =========================================
+   VOXNEXUS CALENDAR - PREMIUM TEAL REDESIGN
+========================================= */
+
+.calendar-page {
+  gap: 25px;
+  animation: calendarFadeIn 0.35s ease;
+}
+
+@keyframes calendarFadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Calendar heading */
+
+.calendar-heading {
+  padding: 5px 0;
+  gap: 18px;
+}
+
+.calendar-heading h2 {
+  color: #243b53;
+  font-size: 29px;
+  font-weight: 800;
+  letter-spacing: -1px;
+}
+
+.calendar-heading p {
+  color: #82919d;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+/* Calendar panels */
+
+.calendar-form-panel,
+.calendar-events-panel,
+.monthly-calendar-panel {
+  padding: 25px;
+  background: #ffffff;
+  border: 1px solid #e7efec;
+  border-radius: 18px;
+  box-shadow: 0 8px 28px rgba(31, 75, 64, 0.055);
+}
+
+.calendar-form-panel h3,
+.calendar-events-panel h3 {
+  color: #243b53;
+  font-size: 17px;
+  font-weight: 800;
+}
+
+/* Event form */
+
+.calendar-form-panel form {
+  gap: 16px;
+}
+
+.calendar-form-panel input,
+.calendar-form-panel select,
+.calendar-form-panel textarea {
+  width: 100%;
+  min-height: 45px;
+  padding: 12px 14px;
+  color: #243b53;
+  background: #fbfdfc;
+  border: 1px solid #e2ece7;
+  border-radius: 10px;
+  outline: none;
+  font-size: 13px;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.calendar-form-panel input:focus,
+.calendar-form-panel select:focus,
+.calendar-form-panel textarea:focus {
+  border-color: #299d85;
+  box-shadow: 0 0 0 3px rgba(41, 157, 133, 0.10);
+}
+
+.calendar-form-panel input::placeholder,
+.calendar-form-panel textarea::placeholder {
+  color: #aab7b1;
+}
+
+.calendar-form-panel form button {
+  margin-top: 5px;
+  border-radius: 10px;
+}
+
+/* Reminder settings */
+
+.reminder-card {
+  padding: 19px;
+  background: linear-gradient(135deg, #f0faf5, #f8fcfa);
+  border: 1px solid #dcefe5;
+  border-radius: 15px;
+}
+
+.reminder-icon {
+  color: #299d85;
+  background: #ddf3e8;
+}
+
+.reminder-info strong {
+  color: #243b53;
+  font-size: 14px;
+}
+
+.reminder-info span {
+  color: #82919d;
+}
+
+.reminder-card label {
+  color: #536d64;
+}
+
+.reminder-select {
+  color: #243b53;
+  background: #ffffff;
+  border: 1px solid #dcebe3;
+  border-radius: 10px;
+}
+
+.reminder-select:focus {
+  border-color: #299d85;
+  box-shadow: 0 0 0 3px rgba(41, 157, 133, 0.10);
+}
+
+.reminder-select option {
+  color: #243b53;
+  background: #ffffff;
+}
+
+/* Statistics cards */
+
+.calendar-stats {
+  gap: 16px;
+  margin: 0;
+}
+
+.calendar-stat-card {
+  padding: 22px;
+  background: linear-gradient(145deg, #ffffff, #f4faf7);
+  border: 1px solid #e2eee7;
+  border-radius: 17px;
+  box-shadow: 0 5px 18px rgba(31, 75, 64, 0.045);
+  transition: transform 0.25s ease, box-shadow 0.25s ease;
+}
+
+.calendar-stat-card:hover {
+  transform: translateY(-4px);
+  border-color: #bfe4d2;
+  box-shadow: 0 12px 25px rgba(31, 75, 64, 0.09);
+}
+
+.calendar-stat-icon {
+  color: #21846f;
+  background: #ddf3e8;
+  border-radius: 13px;
+}
+
+.calendar-stat-card h3 {
+  color: #243b53;
+  font-size: 26px;
+  font-weight: 800;
+}
+
+.calendar-stat-card p {
+  color: #82919d;
+  font-size: 12px;
+}
+
+/* Monthly calendar header */
+
+.monthly-calendar-header {
+  margin-bottom: 24px;
+}
+
+.monthly-calendar-header h3 {
+  color: #243b53;
+  font-size: 18px;
+  font-weight: 800;
+}
+
+.monthly-calendar-header p {
+  color: #82919d;
+  font-size: 12px;
+}
+
+.month-navigation {
+  gap: 13px;
+}
+
+.month-navigation strong {
+  color: #243b53;
+  font-size: 15px;
+  font-weight: 800;
+}
+
+.month-navigation button {
+  display: grid;
+  place-items: center;
+  width: 37px;
+  height: 37px;
+  color: #21846f;
+  background: #eff8f3;
+  border: 1px solid #dceee4;
+  border-radius: 10px;
+  transition: all 0.2s ease;
+}
+
+.month-navigation button:hover {
+  color: #ffffff;
+  background: #299d85;
+  border-color: #299d85;
+}
+
+/* Calendar grid */
+
+.calendar-grid {
+  gap: 9px;
+}
+
+.calendar-weekday {
+  padding: 12px 0;
+  color: #829b90;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 1px;
+}
+
+/* Individual dates */
+
+.calendar-grid .calendar-day {
+  position: relative;
+  min-height: 76px;
+  gap: 8px;
+  color: #405c50;
+  background: #fbfdfc;
+  border: 1px solid #e9f0ec;
+  border-radius: 13px;
+  box-shadow: none;
+  font-size: 13px;
+  font-weight: 600;
+  transition: all 0.2s ease;
+}
+
+.calendar-grid .calendar-day:hover {
+  color: #21846f;
+  background: #eff9f4;
+  border-color: #9bd5bd;
+  transform: translateY(-2px);
+  box-shadow: 0 5px 12px rgba(41, 157, 133, 0.08);
+}
+
+.calendar-grid .calendar-day.today {
+  color: #21846f;
+  background: #e9f7ef;
+  border: 2px solid #72c5a1;
+  font-weight: 800;
+}
+
+.calendar-grid .calendar-day.selected {
+  color: #ffffff;
+  background: linear-gradient(135deg, #299d85, #21846f);
+  border: 2px solid #21846f;
+  box-shadow: 0 6px 15px rgba(41, 157, 133, 0.22);
+}
+
+.calendar-grid .calendar-day.today.selected {
+  color: #ffffff;
+  background: linear-gradient(135deg, #299d85, #21846f);
+}
+
+.calendar-grid .calendar-day.empty {
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  visibility: hidden;
+}
+
+.event-dot {
+  width: 6px;
+  height: 6px;
+  background: #299d85;
+  box-shadow: 0 0 5px rgba(41, 157, 133, 0.25);
+}
+
+.calendar-day.selected .event-dot {
+  background: #ffffff;
+}
+
+/* Selected date events */
+
+.selected-date-events {
+  margin-top: 25px;
+  padding-top: 20px;
+  border-top: 1px solid #e8f0eb;
+}
+
+.selected-date-events h4 {
+  color: #243b53;
+  font-size: 15px;
+}
+
+.selected-date-events p {
+  color: #82919d;
+  font-size: 12px;
+}
+
+.selected-date-event {
+  padding: 15px;
+  background: #f5faf7;
+  border: 1px solid #e2eee7;
+  border-radius: 12px;
+  transition: all 0.2s ease;
+}
+
+.selected-date-event:hover {
+  background: #eff8f3;
+  border-color: #c5e5d4;
+  box-shadow: 0 4px 12px rgba(31, 75, 64, 0.05);
+}
+
+.selected-event-info strong {
+  color: #243b53;
+  font-size: 13px;
+}
+
+.selected-event-info span {
+  color: #299d85;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.selected-event-actions {
+  border-top-color: #e1eee7;
+}
+
+.selected-event-actions button {
+  color: #21846f;
+  background: #eaf7f0;
+  border-color: #d8eee2;
+  border-radius: 9px;
+}
+
+.selected-event-actions button:hover {
+  background: #ddf3e8;
+}
+
+.selected-event-actions button:last-child {
+  color: #c45e62;
+  background: #fff2f1;
+  border-color: #f4dedd;
+}
+
+.selected-event-actions button:last-child:hover {
+  background: #ffe7e5;
+}
+
+/* Event details popup */
+
+.event-modal-overlay {
+  background: rgba(25, 49, 42, 0.42);
+  backdrop-filter: blur(7px);
+}
+
+.event-modal {
+  padding: 27px;
+  background: #ffffff;
+  border: 1px solid #e2eee7;
+  border-radius: 20px;
+  box-shadow: 0 24px 70px rgba(31, 75, 64, 0.20);
+  animation: calendarModalIn 0.22s ease;
+}
+
+@keyframes calendarModalIn {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.event-modal-header span {
+  color: #299d85;
+  font-size: 10px;
+}
+
+.event-modal-header h3 {
+  color: #243b53;
+  font-size: 21px;
+  font-weight: 800;
+}
+
+.event-modal-header button {
+  color: #21846f;
+  background: #eaf7f0;
+  border-radius: 10px;
+}
+
+.event-modal-details {
+  background: #f3faf6;
+  border: 1px solid #e3f0e8;
+  border-radius: 14px;
+}
+
+.event-modal-details div {
+  color: #299d85;
+}
+
+.event-modal-details span {
+  color: #405c50;
+  font-size: 13px;
+}
+
+.event-modal-actions button {
+  color: #21846f;
+  background: #eaf7f0;
+  border-color: #d8eee2;
+  border-radius: 10px;
+  transition: all 0.2s ease;
+}
+
+.event-modal-actions button:hover {
+  background: #ddf3e8;
+}
+
+.event-modal-actions button:last-child {
+  color: #c45e62;
+  background: #fff2f1;
+  border-color: #f4dedd;
+}
+
+.event-modal-actions button:last-child:hover {
+  background: #ffe7e5;
+}
+
+/* Event list */
+
+.calendar-event {
+  padding: 17px 0;
+  border-bottom: 1px solid #edf2ef;
+}
+
+.calendar-event strong {
+  color: #243b53;
+  font-size: 13px;
+}
+
+.calendar-event p {
+  color: #82919d;
+  font-size: 11px;
+}
+
+.calendar-event button {
+  padding: 8px;
+  color: #d16b69;
+  border-radius: 8px;
+  transition: background 0.2s ease;
+}
+
+.calendar-event button:hover {
+  background: #fff0ee;
+}
+
+/* Mobile calendar */
+
+@media (max-width: 700px) {
+  .calendar-stats {
+    grid-template-columns: 1fr;
+  }
+
+  .calendar-stat-card {
+    padding: 17px;
+  }
+}
+
+@media (max-width: 600px) {
+  .calendar-page {
+    gap: 17px;
+  }
+
+  .calendar-heading {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .calendar-heading h2 {
+    font-size: 25px;
+  }
+
+  .calendar-form-panel,
+  .calendar-events-panel,
+  .monthly-calendar-panel {
+    padding: 17px;
+    border-radius: 15px;
+  }
+
+  .calendar-grid {
+    gap: 4px;
+  }
+
+  .calendar-grid .calendar-day {
+    min-height: 51px;
+    border-radius: 8px;
+    font-size: 11px;
+    gap: 5px;
+  }
+
+  .calendar-weekday {
+    padding: 9px 0;
+    font-size: 9px;
+  }
+
+  .month-navigation {
+    gap: 8px;
+  }
+
+  .month-navigation strong {
+    min-width: 105px;
+    font-size: 13px;
+  }
+
+  .calendar-stat-card h3 {
+    font-size: 22px;
+  }
+
+  .selected-event-info {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .selected-event-actions {
+    flex-wrap: wrap;
+  }
+}
+/* Calendar selected date - VoxNexus teal */
+.calendar-page .calendar-day.selected {
+  background: #299d85 !important;
+  color: #ffffff !important;
+  border: 1px solid #21846f !important;
+  border-radius: 14px;
+  box-shadow: 0 5px 14px rgba(41, 157, 133, 0.22);
+}
+
+.calendar-page .calendar-day.selected span {
+  color: #ffffff;
+}
+
+.calendar-page .calendar-day.selected .event-dot {
+  background: #ffffff;
+}
+/* Calendar day box refinement */
+.calendar-page .calendar-day:not(.empty) {
+  min-height: 68px;
+  border: 1px solid #e3ece9;
+  border-radius: 13px;
+  background: #ffffff;
+  color: #243b53;
+  transition: all 0.2s ease;
+}
+
+.calendar-page .calendar-day:not(.empty):hover {
+  background: #edf8f4;
+  border-color: #299d85;
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(41, 157, 133, 0.09);
+}
+
+/* Today's date */
+.calendar-page .calendar-day.today:not(.selected) {
+  border: 1px solid #299d85;
+  background: #e8f6f1;
+  color: #21846f;
+  font-weight: 700;
+}
+
+/* Keep selected date teal */
+.calendar-page .calendar-day.selected {
+  background: #299d85 !important;
+  border-color: #21846f !important;
+  color: #ffffff !important;
+}
+/* Clearer calendar grid */
+.calendar-page .calendar-grid {
+  gap: 10px;
+}
+
+.calendar-page .calendar-day:not(.empty) {
+  background: #ffffff;
+  border: 1px solid #dce9e5;
+  box-shadow: 0 2px 5px rgba(31, 75, 64, 0.035);
+}
+
+.calendar-page .calendar-day:not(.empty):hover:not(.selected) {
+  background: #edf8f4;
+  border-color: #299d85;
+}
+
+.calendar-page .calendar-day.selected {
+  background: #299d85 !important;
+  border: 1px solid #21846f !important;
+  box-shadow: 0 5px 14px rgba(41, 157, 133, 0.2);
+}
+/* =================================
+   VOXNEXUS - SELECTED DATE EVENTS
+================================= */
+
+.calendar-page .selected-date-events {
+  margin-top: 28px;
+  padding: 24px;
+  background: #ffffff;
+  border: 1px solid #e5efeb;
+  border-radius: 18px;
+  box-shadow: 0 5px 18px rgba(31, 75, 64, 0.045);
+}
+
+.calendar-page .selected-date-events h4 {
+  margin: 0 0 18px;
+  color: #243b53;
+  font-size: 17px;
+  font-weight: 750;
+  letter-spacing: -0.3px;
+}
+
+.calendar-page .selected-date-events h4::before {
+  content: "";
+  display: inline-block;
+  width: 4px;
+  height: 19px;
+  margin-right: 10px;
+  vertical-align: -4px;
+  background: #299d85;
+  border-radius: 5px;
+}
+
+.calendar-page .selected-date-events > p {
+  margin: 0;
+  padding: 22px;
+  text-align: center;
+  color: #82919d;
+  background: #f7faf9;
+  border: 1px dashed #d8e7e1;
+  border-radius: 12px;
+  font-size: 14px;
+}
+
+.calendar-page .selected-date-event {
+  margin-top: 10px;
+}
+
+.calendar-page .selected-event-info {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  width: 100%;
+  padding: 17px 19px;
+  background: #f8fbfa;
+  border: 1px solid #e6efeb;
+  border-radius: 13px;
+  text-align: left;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.calendar-page .selected-event-info:hover {
+  background: #edf8f4;
+  border-color: #a8d9c9;
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(41, 157, 133, 0.08);
+}
+
+.calendar-page .selected-event-info strong {
+  color: #243b53;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.calendar-page .selected-event-info span {
+  flex-shrink: 0;
+  padding: 6px 11px;
+  color: #21846f;
+  background: #e4f5ee;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+@media (max-width: 600px) {
+  .calendar-page .selected-date-events {
+    padding: 17px;
+  }
+
+  .calendar-page .selected-event-info {
+    padding: 14px;
+  }
+}
+/* =================================
+   VOXNEXUS - EVENT DETAILS POPUP
+================================= */
+
+.calendar-page .event-modal-overlay {
+  background: rgba(22, 39, 35, 0.55);
+  backdrop-filter: blur(5px);
+  padding: 20px;
+}
+
+.calendar-page .event-modal {
+  width: min(100%, 470px);
+  padding: 28px;
+  background: #ffffff;
+  border: 1px solid #e5efeb;
+  border-radius: 22px;
+  box-shadow: 0 24px 70px rgba(20, 50, 42, 0.2);
+  animation: eventPopupIn 0.25s ease;
+}
+
+@keyframes eventPopupIn {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+/* Popup heading */
+.calendar-page .event-modal-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  padding-bottom: 22px;
+  border-bottom: 1px solid #edf2ef;
+}
+
+.calendar-page .event-modal-header span {
+  display: inline-block;
+  margin-bottom: 9px;
+  color: #299d85;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 1.5px;
+}
+
+.calendar-page .event-modal-header h3 {
+  margin: 0;
+  color: #243b53;
+  font-size: 22px;
+  font-weight: 750;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.calendar-page .event-modal-header button {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 36px;
+  height: 36px;
+  color: #71817c;
+  background: #f2f7f5;
+  border: 1px solid #e5efeb;
+  border-radius: 11px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.calendar-page .event-modal-header button:hover {
+  color: #21846f;
+  background: #e4f5ee;
+  border-color: #b8dfd1;
+}
+
+/* Date, time and reminder details */
+.calendar-page .event-modal-details {
+  display: grid;
+  gap: 12px;
+  padding: 23px 0;
+}
+
+.calendar-page .event-modal-details > div {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  padding: 14px;
+  color: #299d85;
+  background: #f6faf8;
+  border: 1px solid #e9f1ed;
+  border-radius: 12px;
+}
+
+.calendar-page .event-modal-details svg {
+  flex-shrink: 0;
+  color: #299d85;
+}
+
+.calendar-page .event-modal-details span {
+  color: #405b54;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+/* Popup action buttons */
+.calendar-page .event-modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding-top: 18px;
+  border-top: 1px solid #edf2ef;
+}
+
+.calendar-page .event-modal-actions button {
+  min-height: 40px;
+  padding: 10px 16px;
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: 650;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+@media (max-width: 600px) {
+  .calendar-page .event-modal {
+    padding: 21px;
+    border-radius: 18px;
+  }
+
+  .calendar-page .event-modal-header h3 {
+    font-size: 19px;
+  }
+
+  .calendar-page .event-modal-actions {
+    justify-content: stretch;
+  }
+
+  .calendar-page .event-modal-actions button {
+    flex: 1;
+  }
+}

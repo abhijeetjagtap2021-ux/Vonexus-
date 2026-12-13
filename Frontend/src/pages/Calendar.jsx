@@ -27,7 +27,6 @@ const REMINDER_OPTIONS = [
   { value: 30, label: "30 minutes before" },
   { value: 60, label: "1 hour before" },
 ];
-
 export default function Calendar({
   suggestedEvent,
   onSuggestionHandled,
@@ -472,6 +471,7 @@ function handleAcceptSuggestion() {
 
         {/* Selected Date Events */}
         <div className="selected-date-events">
+         
           <h4>
             Events on{" "}
             {new Date(
