@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
+import WorkspaceButton from "../components/WorkspaceButton";
 import {
   CalendarDays,
   Plus,
@@ -30,16 +31,9 @@ const REMINDER_OPTIONS = [
 export default function Calendar({
   suggestedEvent,
   onSuggestionHandled,
+  events,
+  setEvents,
 }) {
-  // Load saved events
-  const [events, setEvents] = useState(() => {
-    try {
-      const saved = localStorage.getItem("voxnexus-events");
-      return saved ? JSON.parse(saved) : [];
-    } catch {
-      return [];
-    }
-  });
 
   // Event form states
   const [title, setTitle] = useState("");
@@ -48,6 +42,8 @@ export default function Calendar({
   const [reminder, setReminder] = useState("15");
   const [editingId, setEditingId] = useState(null);
   const [notificationStatus, setNotificationStatus] = useState("");
+  const [calendarView, setCalendarView] = useState("Month");
+  const [repeat, setRepeat] = useState(false);
 
   // Monthly calendar states
   const [currentMonth, setCurrentMonth] = useState(
@@ -62,10 +58,6 @@ export default function Calendar({
   const [selectedEventId, setSelectedEventId] = useState(null);
   const [showEventDetails, setShowEventDetails] = useState(false);
 
-  // Save events whenever they change
-  useEffect(() => {
-    localStorage.setItem("voxnexus-events", JSON.stringify(events));
-  }, [events]);
 
   // Enable browser notifications
   async function enableNotifications() {
@@ -94,6 +86,7 @@ export default function Calendar({
     setTime("");
     setReminder("15");
     setEditingId(null);
+    setRepeat(false);
   }
 
   // Add or update an event
@@ -127,13 +120,19 @@ export default function Calendar({
         )
       );
     } else {
-      setEvents((current) => [
-        ...current,
-        { id: Date.now(), ...eventData },
-      ]);
+      const count = repeat ? 8 : 1;
+      const start = new Date(date + "T12:00:00");
+      const baseId = Date.now();
+      const additions = Array.from({ length: count }, (_, index) => {
+        const occurrence = new Date(start);
+        occurrence.setDate(occurrence.getDate() + index * 7);
+        return { id: baseId + index, ...eventData, date: formatDateKey(occurrence) };
+      });
+      setEvents((current) => [...current, ...additions]);
     }
 
     resetForm();
+    setNotificationStatus("Event saved.");
   }
   // Confirm and save an event suggested by Capture.
 function handleAcceptSuggestion() {
@@ -184,6 +183,7 @@ function handleAcceptSuggestion() {
 
   // Delete an event
   function handleDelete(id) {
+    if (!window.confirm("Delete this event?")) return;
     setEvents((current) =>
       current.filter((event) => event.id !== id)
     );
@@ -194,60 +194,8 @@ function handleAcceptSuggestion() {
 
     setShowEventDetails(false);
     setSelectedEventId(null);
+    setNotificationStatus("Event deleted.");
   }
-
-  // Check upcoming reminders while the Calendar page is open
-  useEffect(() => {
-    if (!("Notification" in window)) return;
-
-    const checkReminders = () => {
-      if (Notification.permission !== "granted") return;
-
-      const now = Date.now();
-
-      setEvents((current) => {
-        let changed = false;
-
-        const updated = current.map((event) => {
-          const reminderMinutes = Number(event.reminder ?? 0);
-
-          if (reminderMinutes === 0 || event.reminderSent) {
-            return event;
-          }
-
-          const eventTime = new Date(
-            `${event.date}T${event.time}`
-          ).getTime();
-
-          const reminderTime =
-            eventTime - reminderMinutes * 60 * 1000;
-
-          if (now >= reminderTime && now < eventTime) {
-            new Notification("VoxNexus Reminder", {
-              body: `${event.title} starts in ${reminderMinutes} minutes.`,
-            });
-
-            changed = true;
-
-            return {
-              ...event,
-              reminderSent: true,
-            };
-          }
-
-          return event;
-        });
-
-        return changed ? updated : current;
-      });
-    };
-
-    checkReminders();
-
-    const interval = setInterval(checkReminders, 15000);
-
-    return () => clearInterval(interval);
-  }, []);
 
   // Sort events by date and time
   const sortedEvents = [...events].sort((a, b) =>
@@ -288,9 +236,16 @@ function handleAcceptSuggestion() {
 
   // Change displayed month
   function changeMonth(direction) {
-    setCurrentMonth(
-      new Date(year, month + direction, 1)
-    );
+    if (calendarView !== "Month") {
+      const next = new Date(selectedDate + "T12:00:00");
+      next.setDate(next.getDate() + direction * (calendarView === "Week" ? 7 : 1));
+      setSelectedDate(formatDateKey(next));
+      setCurrentMonth(new Date(next.getFullYear(), next.getMonth(), 1));
+      return;
+    }
+    const next = new Date(year, month + direction, 1);
+    setCurrentMonth(next);
+    setSelectedDate(formatDateKey(next));
   }
 
   // Today's date
@@ -374,14 +329,21 @@ function handleAcceptSuggestion() {
         Add to Calendar
       </button>
 
-      <button
-        type="button"
-        className="button"
+      <WorkspaceButton
+        icon="edit"
+        onClick={() => {
+          setTitle(suggestedEvent.title); setDate(suggestedEvent.date); setTime(suggestedEvent.time);
+          setReminder(String(suggestedEvent.reminder ?? 15)); onSuggestionHandled?.();
+          document.getElementById("calendar-event-form")?.scrollIntoView({ behavior: "smooth" });
+        }}
+      >Edit suggestion</WorkspaceButton>
+      <WorkspaceButton
+        variant="text"
+        icon="close"
         onClick={() => onSuggestionHandled?.()}
       >
-        <X size={17} />
         Dismiss
-      </button>
+      </WorkspaceButton>
     </div>
   </div>
 )}
@@ -397,6 +359,14 @@ function handleAcceptSuggestion() {
           </div>
 
           <div className="month-navigation">
+            <select aria-label="Calendar view" value={calendarView} onChange={(e) => setCalendarView(e.target.value)}>
+              {["Day", "Week", "Month"].map((mode) => <option key={mode}>{mode}</option>)}
+            </select>
+            <WorkspaceButton icon="calendar" className="calendar-today-button" onClick={() => {
+              const now = new Date();
+              setSelectedDate(formatDateKey(now));
+              setCurrentMonth(new Date(now.getFullYear(), now.getMonth(), 1));
+            }}>Today</WorkspaceButton>
             <button
               type="button"
               onClick={() => changeMonth(-1)}
@@ -421,7 +391,7 @@ function handleAcceptSuggestion() {
         </div>
 
         {/* Calendar Grid */}
-        <div className="calendar-grid">
+        {calendarView === "Month" ? <div className="calendar-grid">
 
           {["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map(
             (day) => (
@@ -467,8 +437,22 @@ function handleAcceptSuggestion() {
               </button>
             );
           })}
-        </div>
+        </div> : null}
 
+        {calendarView !== "Month" && <div className="workspace-week">
+          {Array.from({ length: calendarView === "Week" ? 7 : 1 }, (_, index) => {
+            const day = new Date(selectedDate + "T12:00:00");
+            if (calendarView === "Week") day.setDate(day.getDate() - day.getDay() + index);
+            const key = formatDateKey(day);
+            return <div className="workspace-item" key={key}>
+              <button className="button" onClick={() => {
+                setSelectedDate(key); setCurrentMonth(new Date(day.getFullYear(), day.getMonth(), 1));
+              }}>{day.toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short" })}</button>
+              {sortedEvents.filter((event) => event.date === key).map((event) => <button className="workspace-result" key={event.id}
+                onClick={() => { setSelectedEventId(event.id); setShowEventDetails(true); }}>{event.time} · {event.title}</button>)}
+            </div>;
+          })}
+        </div>}
         {/* Selected Date Events */}
         <div className="selected-date-events">
          
@@ -638,7 +622,7 @@ function handleAcceptSuggestion() {
       </div>
 
       {/* Add / Edit Event Form */}
-      <div className="panel calendar-form-panel">
+      <div className="panel calendar-form-panel" id="calendar-event-form">
         <h3>
           {editingId !== null ? (
             <Pencil size={18} />
@@ -677,6 +661,8 @@ function handleAcceptSuggestion() {
             onChange={(e) => setTime(e.target.value)}
             required
           />
+          {editingId === null && <label><input type="checkbox" checked={repeat}
+            onChange={(e) => setRepeat(e.target.checked)} /> Repeat weekly for 8 occurrences</label>}
 
           {/* Reminder Settings */}
           <div className="reminder-card">
@@ -743,7 +729,7 @@ function handleAcceptSuggestion() {
 
       {/* Upcoming Events List */}
       <div className="panel calendar-events-panel">
-        <h3>Upcoming Events</h3>
+        <h3>All Events</h3>
 
         <button
           className="button"
@@ -765,6 +751,7 @@ function handleAcceptSuggestion() {
         ) : (
           sortedEvents.map((event) => (
             <div
+              id={"event-" + event.id}
               className="calendar-event"
               key={event.id}
             >

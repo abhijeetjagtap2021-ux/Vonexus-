@@ -24,7 +24,7 @@ const SEED_INPUTS = [
   },
 ]
 
-function isStoredState(value) {
+export function isStoredState(value) {
   return Boolean(
     value &&
     typeof value === 'object' &&
@@ -122,7 +122,12 @@ export function loadState() {
 }
 
 export function saveState(state) {
-  localStorage.setItem('vonexus-state-v1', JSON.stringify(state))
+  try {
+    localStorage.setItem('vonexus-state-v1', JSON.stringify(state))
+    return true
+  } catch {
+    return false
+  }
 }
 
 function money(value) {

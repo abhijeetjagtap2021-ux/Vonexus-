@@ -4,6 +4,11 @@ import LandingPage from "./LandingPage";
 import { useEffect, useMemo, useState } from "react";
 import VoiceRecorder from "./components/VoiceRecorder";
 import TranscriptPreview from "./components/TranscriptPreview";
+import { ActionDraft, BackupTools, Dialog, LedgerTools, NoteReview, TasksPage } from "./components/WorkspaceControls";
+import WorkspaceButton from "./components/WorkspaceButton";
+import EmptyState from "./components/EmptyState";
+import StatusBadge from "./components/StatusBadge";
+import { actionsForNote, dateKey, isOverdue, readEvents, searchWorkspace, workspaceTasks } from "./lib/workspace";
 
 import {
   Activity,
@@ -27,10 +32,15 @@ import {
   ArrowUpRight,
   ArrowDownRight,
   Trash2,
+  Settings,
+  Menu,
+  Moon,
+  Sun,
 } from "lucide-react";
 
 import {
   SAMPLE_NOTE,
+  isStoredState,
   buildInsights,
   formatClock,
   formatDay,
@@ -43,24 +53,47 @@ import {
 } from "./lib/engine.js";
 
 import "./App.css";
+import "./Workspace.css";
+import "./Theme.css";
 
 const VIEWS = [
   { id: "dashboard", label: "Dashboard", icon: LayoutDashboard, level: "LEVEL 1" },
   { id: "capture", label: "Capture", icon: Mic, level: "LEVEL 1" },
+  { id: "tasks", label: "Tasks", icon: CheckCircle2, level: "LEVEL 1" },
   { id: "ledger", label: "Ledger", icon: Wallet, level: "LEVEL 1" },
   { id: "dispatch", label: "Dispatch", icon: Send, level: "LEVEL 2" },
   { id: "calendar", label: "Calendar", icon: CalendarDays, level: "LEVEL 2" },
   { id: "memory", label: "Memory", icon: Brain, level: "LEVEL 3" },
   { id: "insights", label: "Insights", icon: Activity, level: "LEVEL 4" },
+  { id: "settings", label: "Workspace", icon: Settings, level: "LEVEL 4" },
 ];
 
 export default function App() {
   const [showApp, setShowApp] = useState(false);
   const [state, setState] = useState(loadState);
   const [view, setView] = useState("dashboard");
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [theme, setTheme] = useState(() => {
+    try { return localStorage.getItem("voxnexus-theme") === "dark" ? "dark" : "light"; } catch { return "light"; }
+  });
   const [pendingCalendarEvent, setPendingCalendarEvent] = useState(null);
+  const [events, setEvents] = useState(readEvents);
+  const [review, setReview] = useState(null);
+  const [dialog, setDialog] = useState("");
+  const [globalQuery, setGlobalQuery] = useState("");
+  const [focusTarget, setFocusTarget] = useState(null);
+  const [notice, setNotice] = useState("");
+  const [lastDeleted, setLastDeleted] = useState(null);
+  const [range, setRange] = useState(() => {
+    try { return ["Day", "Week", "Month"].includes(localStorage.getItem("voxnexus-range")) ? localStorage.getItem("voxnexus-range") : "Week"; } catch { return "Week"; }
+  });
+  const [hiddenWidgets, setHiddenWidgets] = useState(() => {
+    try { const value = JSON.parse(localStorage.getItem("voxnexus-widgets") || "[]"); return Array.isArray(value) ? value : []; } catch { return []; }
+  });
 
- const [draft, setDraft] = useState(SAMPLE_NOTE);
+ const [draft, setDraft] = useState(() => {
+   try { return localStorage.getItem("voxnexus-draft") || ""; } catch { return ""; }
+ });
 const [audioBlob, setAudioBlob] = useState(null);
 const [recordingStatus, setRecordingStatus] = useState(
   "No audio recorded yet."
@@ -72,8 +105,70 @@ const [transcript, setTranscript] = useState("");
   const [asked, setAsked] = useState("");
 
   useEffect(() => {
-    saveState(state);
+    if (!saveState(state)) setNotice("Workspace changes could not be saved in this browser.");
   }, [state]);
+  useEffect(() => {
+    try { localStorage.setItem("voxnexus-theme", theme); } catch { /* preference remains in memory */ }
+  }, [theme]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem("voxnexus-events", JSON.stringify(events));
+    } catch { setNotice("Unable to save calendar changes in this browser."); }
+  }, [events]);
+  useEffect(() => {
+    try { localStorage.setItem("voxnexus-draft", draft); } catch { /* draft remains in memory */ }
+  }, [draft]);
+  useEffect(() => {
+    try {
+      localStorage.setItem("voxnexus-range", range);
+      localStorage.setItem("voxnexus-widgets", JSON.stringify(hiddenWidgets));
+    } catch { /* preferences remain in memory */ }
+  }, [range, hiddenWidgets]);
+  useEffect(() => {
+    function onKey(event) {
+      if (showApp && (event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
+        event.preventDefault(); setDialog("search");
+      }
+    }
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [showApp]);
+  useEffect(() => {
+    if (!focusTarget) return;
+    const frame = requestAnimationFrame(() => document.getElementById(focusTarget.target)?.scrollIntoView({ block: "center", behavior: "smooth" }));
+    return () => cancelAnimationFrame(frame);
+  }, [focusTarget, view]);
+
+  function openResult(result) {
+    setFocusTarget({ ...result });
+    setView(result.view);
+    setDialog("");
+    setGlobalQuery("");
+  }
+  useEffect(() => {
+    if (!notice) return;
+    const timer = setTimeout(() => { setNotice(""); setLastDeleted(null); }, 7000);
+    return () => clearTimeout(timer);
+  }, [notice]);
+  useEffect(() => {
+    function check() {
+      if (!("Notification" in window) || Notification.permission !== "granted") return;
+      const now = Date.now();
+      const due = events.filter((event) => {
+        const start = new Date(event.date + "T" + event.time).getTime();
+        return event.reminder > 0 && !event.reminderSent && now >= start - event.reminder * 60000 && now < start;
+      });
+      if (!due.length) return;
+      due.forEach((event) => {
+        try { new Notification("VoxNexus Reminder", { body: event.title + " is coming up." }); } catch { /* browser may not support desktop notifications */ }
+      });
+      setEvents((current) => current.map((event) => due.some((item) => item.id === event.id) ? { ...event, reminderSent: true } : event));
+    }
+    check();
+    const timer = setInterval(check, 15000);
+    return () => clearInterval(timer);
+  }, [events]);
 
  async function handleRecordingComplete(blob) {
   setAudioBlob(blob);
@@ -109,28 +204,47 @@ const [transcript, setTranscript] = useState("");
     note.actions.map((action) => ({ ...action, note }))
   );
 
- function addNote(raw) {
-  const text = raw.trim();
-
-  if (!text) return;
-
-  const note = parseNote(text);
-  const calendarSuggestion = parseCalendarSuggestion(text);
-
-  setState((current) => ({
-    ...current,
-    notes: [note, ...current.notes],
-  }));
-
-  setDraft("");
-
-  if (calendarSuggestion) {
-    setPendingCalendarEvent(calendarSuggestion);
-    setView("calendar");
-  } else {
-    setView("ledger");
+  function beginReview(raw) {
+    if (!raw.trim()) return;
+    setReview({ note: parseNote(raw), existing: false });
   }
-}
+
+  function saveReview(edited) {
+    const note = { ...edited, actions: actionsForNote(edited) };
+    setState((current) => ({ ...current, notes: review.existing
+      ? current.notes.map((item) => item.id === note.id ? note : item)
+      : [note, ...current.notes] }));
+    if (!review.existing) setDraft("");
+    const suggestion = !review.existing && parseCalendarSuggestion(note.raw);
+    setReview(null);
+    setNotice("Note saved.");
+    if (suggestion) {
+      setPendingCalendarEvent(suggestion);
+      setView("calendar");
+    } else setView("ledger");
+  }
+
+  function updateTask(noteId, index, changes) {
+    setState((current) => ({ ...current, notes: current.notes.map((note) => note.id !== noteId ? note : {
+      ...note, tasks: note.tasks.map((task, i) => i === index ? { ...task, ...changes } : task),
+    }) }));
+    setNotice("Task updated.");
+  }
+
+  function deleteNote(noteId) {
+    const note = state.notes.find((item) => item.id === noteId);
+    if (!note) return;
+    setLastDeleted(note);
+    setState((current) => ({ ...current, notes: current.notes.filter((item) => item.id !== noteId) }));
+    setNotice("Note deleted. You can undo this change.");
+  }
+
+  function scheduleTask(task) {
+    const tomorrow = dateKey(new Date(Date.now() + 86400000));
+    const proposed = task.date && new Date(task.date + "T09:00:00").getTime() > Date.now() ? task.date : tomorrow;
+    setPendingCalendarEvent({ title: task.title, date: proposed, time: "09:00", reminder: 15 });
+    setView("calendar");
+  }
 
   function runAction(action) {
     setState((current) => {
@@ -147,7 +261,10 @@ const [transcript, setTranscript] = useState("");
             ]
           : current.report;
 
-      return { ...current, sent, report };
+      const notes = current.notes.map((note) => note.id !== action.note.id ? note : {
+        ...note, actions: note.actions.map((item) => item.id === action.id ? { ...item, payload: action.payload } : item),
+      });
+      return { ...current, sent, report, notes };
     });
   }
 
@@ -165,8 +282,10 @@ const [transcript, setTranscript] = useState("");
   }
 
   return (
-    <div className="app-shell">
-      <aside className="sidebar">
+    <div className="app-shell" data-theme={theme}>
+      <aside className={`sidebar ${menuOpen ? "menu-open" : ""}`}>
+        <button className="workspace-menu-toggle" aria-label="Toggle workspace navigation" aria-expanded={menuOpen}
+          onClick={() => setMenuOpen(!menuOpen)}><Menu size={20} /></button>
         <div className="brand">
           <div className="brand-logo">
             <Activity size={23} strokeWidth={2.5} />
@@ -180,7 +299,7 @@ const [transcript, setTranscript] = useState("");
 
         <div className="workspace-label">WORKSPACE</div>
 
-        <nav className="sidebar-nav">
+        <nav className="sidebar-nav" aria-label="Workspace navigation">
           {VIEWS.map((item) => {
             const Icon = item.icon;
 
@@ -188,7 +307,7 @@ const [transcript, setTranscript] = useState("");
               <button
                 key={item.id}
                 className={`nav-item ${view === item.id ? "active" : ""}`}
-                onClick={() => setView(item.id)}
+                onClick={() => { setView(item.id); setMenuOpen(false); }}
                 aria-current={view === item.id ? "page" : undefined}
               >
                 <Icon size={19} />
@@ -238,6 +357,11 @@ const [transcript, setTranscript] = useState("");
           </div>
 
           <div className="topbar-right">
+            <button className="theme-toggle" type="button" aria-label={theme === "dark" ? "Switch to light theme" : "Switch to dark theme"}
+              title={theme === "dark" ? "Light theme" : "Dark theme"} onClick={() => setTheme(theme === "dark" ? "light" : "dark")}>
+              {theme === "dark" ? <Sun size={18} /> : <Moon size={18} />}
+            </button>
+            <WorkspaceButton icon="search" className="workspace-top-button" onClick={() => setDialog("search")} aria-label="Search workspace"><span>Search</span></WorkspaceButton>
             <div className="date-display">
               <CalendarDays size={16} />
               <span>{today}</span>
@@ -245,10 +369,10 @@ const [transcript, setTranscript] = useState("");
 
             <div className="topbar-divider" />
 
-            <div className="notification-button" title="Notifications">
+            <button className="notification-button" title="Notifications" aria-label="Open notifications" onClick={() => setDialog("notifications")}>
               <Bell size={19} />
               <span />
-            </div>
+            </button>
 
             <div className="top-avatar">V</div>
           </div>
@@ -300,11 +424,21 @@ const [transcript, setTranscript] = useState("");
             )}
           </div>
 
+          <div className="page-view" key={view}>
         {view === "dashboard" && (
   <Dashboard
     notes={state.notes}
     insights={insights}
     onNavigate={setView}
+    onOpenSection={(target) => openResult({ view: "ledger", target })}
+    onOpenEvent={(id) => openResult({ view: "calendar", target: "event-" + id })}
+    events={events}
+    transactions={state.transactions || []}
+    range={range}
+    setRange={setRange}
+    hiddenWidgets={hiddenWidgets}
+    setHiddenWidgets={setHiddenWidgets}
+    onTaskUpdate={updateTask}
   />
 )}
 
@@ -315,16 +449,19 @@ const [transcript, setTranscript] = useState("");
               transcript={transcript}
               recordingStatus={recordingStatus}
               onRecordingComplete={handleRecordingComplete}
+              onRetry={audioBlob && recordingStatus.includes("failed") ? () => handleRecordingComplete(audioBlob) : null}
+              onUseTranscript={(text, append) => setDraft((current) => append && current.trim() ? current + "\n" + text : text)}
               onSample={() => {
                 setDraft(SAMPLE_NOTE);
               }}
               onProcess={() => {
-                addNote(draft);
+                beginReview(draft);
               }}
             />
           )}
 
          {view === "ledger" && (
+          <>
   <Ledger
     notes={state.notes}
     transactions={state.transactions || []}
@@ -336,23 +473,32 @@ const [transcript, setTranscript] = useState("");
           ...(current.transactions || []),
         ],
       }));
+      setNotice("Transaction added.");
     }}
-    onDeleteNote={(noteId) => {
-      setState((current) => ({
-        ...current,
-        notes: current.notes.filter(
-          (note) => note.id !== noteId
-        ),
-      }));
-    }}
+    onDeleteNote={deleteNote}
   />
+          <LedgerTools key={focusTarget?.view === "ledger" ? focusTarget.target : "ledger"} notes={state.notes} transactions={state.transactions || []}
+            onEdit={(note) => setReview({ note, existing: true })}
+            onDeleteNote={(id) => { if (window.confirm("Delete this note?")) deleteNote(id); }}
+            onTransaction={(item) => { setState((current) => ({ ...current, transactions: current.transactions.map((x) => x.id === item.id ? item : x) })); setNotice("Transaction updated."); }}
+            onDeleteTransaction={(id) => { if (window.confirm("Delete this transaction?")) {
+              setState((current) => ({ ...current, transactions: current.transactions.filter((x) => x.id !== id) })); setNotice("Transaction deleted.");
+            } }}
+            onPaid={(id, index, paid) => setState((current) => ({ ...current, notes: current.notes.map((note) => note.id !== id ? note : {
+              ...note, receivables: note.receivables.map((item, i) => i === index ? { ...item, paid } : item),
+            }) }))}
+          />
+          </>
 )}
+          {view === "tasks" && <TasksPage key={focusTarget?.view === "tasks" ? focusTarget.target : "tasks"} notes={state.notes} onUpdate={updateTask} onSchedule={scheduleTask} onCapture={() => setView("capture")} />}
           {view === "dispatch" && (
             <Dispatch
               actions={actions}
               sent={state.sent}
               report={state.report}
               onRun={runAction}
+              onCapture={() => setView("capture")}
+              onSchedule={(action) => scheduleTask({ title: action.note.tasks[0]?.title || action.title, date: action.note.tasks[0]?.date })}
             />
           )}
 
@@ -364,19 +510,66 @@ const [transcript, setTranscript] = useState("");
               answer={memory.answer}
               matches={memory.matches}
               asked={asked}
+              onOpen={(note) => setReview({ note, existing: true })}
+              onCapture={() => setView("capture")}
             />
           )}
 
-          {view === "insights" && <Insights insights={insights} />}
+          {view === "insights" && <Insights insights={insights} onCapture={() => setView("capture")} />}
+          {view === "settings" && <BackupTools state={state} events={events} onRestore={(data) => {
+            if (!isStoredState(data?.state) || !Array.isArray(data.events) || !data.events.every((event) =>
+              event && ["string", "number"].includes(typeof event.id) && typeof event.title === "string" &&
+              typeof event.date === "string" && typeof event.time === "string")) return false;
+            if (!window.confirm("Replace this workspace with the backup?")) return null;
+            setState({ ...data.state, transactions: data.state.transactions || [] });
+            setEvents(data.events); setNotice("Workspace restored."); return true;
+          }} />}
 
           {view === "calendar" && (
   <Calendar
+    events={events}
+    setEvents={setEvents}
     suggestedEvent={pendingCalendarEvent}
     onSuggestionHandled={() => setPendingCalendarEvent(null)}
   />
 )}
+          </div>
         </div>
       </main>
+      {review && <Dialog title={review.existing ? "Edit note" : "Review note"} onClose={() => setReview(null)}>
+        <NoteReview key={review.note.id} note={review.note} onSave={saveReview} onCancel={() => setReview(null)} />
+      </Dialog>}
+      {dialog === "search" && <Dialog title="Search workspace" onClose={() => setDialog("")}>
+        <label>Search notes, tasks, people, transactions and events
+          <input autoFocus value={globalQuery} onChange={(e) => setGlobalQuery(e.target.value)} /></label>
+        {globalQuery.trim() && (searchWorkspace(state.notes, state.transactions || [], events, globalQuery).length
+          ? searchWorkspace(state.notes, state.transactions || [], events, globalQuery).map((result) =>
+            <WorkspaceButton variant="text" className="workspace-result" key={result.type + result.id} onClick={() => openResult(result)}>
+              <strong>{result.type}</strong> · {result.title}<ChevronRight size={15} /></WorkspaceButton>)
+          : <p>No results found.</p>)}
+      </Dialog>}
+      {dialog === "notifications" && <Dialog title="Notifications" onClose={() => setDialog("")}>
+        <h3>Upcoming events</h3>
+        {!events.some((event) => new Date(event.date + "T" + event.time) > new Date()) && <p>No upcoming events.</p>}
+        {events.filter((event) => new Date(event.date + "T" + event.time) > new Date()).sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time))
+          .slice(0, 8).map((event) => <WorkspaceButton variant="text" className="workspace-result" key={event.id} onClick={() => openResult({ view: "calendar", target: "event-" + event.id })}>{event.title} · {event.date} {event.time}<ChevronRight size={15} /></WorkspaceButton>)}
+        <h3>Overdue tasks</h3>
+        {!workspaceTasks(state.notes).some((task) => isOverdue(task)) && <p>No overdue tasks.</p>}
+        {workspaceTasks(state.notes).filter((task) => isOverdue(task)).map((task) => <WorkspaceButton variant="text" className="workspace-result" key={task.noteId + ":" + task.index}
+          onClick={() => openResult({ view: "tasks", target: "task-" + task.noteId + "-" + task.index })}>{task.title} · {task.date}<ChevronRight size={15} /></WorkspaceButton>)}
+        <h3>Pending actions</h3>
+        {!actions.some((action) => !state.sent[action.id]) && <p>No pending actions.</p>}
+        {actions.filter((action) => !state.sent[action.id]).slice(0, 5).map((action) => <WorkspaceButton variant="text" className="workspace-result" key={action.id}
+          onClick={() => { setView("dispatch"); setDialog(""); }}>{action.title}<ChevronRight size={15} /></WorkspaceButton>)}
+        <WorkspaceButton onClick={() => { setView("dispatch"); setDialog(""); }}>Review pending actions</WorkspaceButton>
+        <p>Reminders run while this workspace is open.</p>
+      </Dialog>}
+      {notice && <div className="workspace-toast" role="status">{notice}
+        {lastDeleted && <WorkspaceButton variant="text" onClick={() => {
+          setState((current) => ({ ...current, notes: [lastDeleted, ...current.notes] })); setLastDeleted(null); setNotice("Deletion undone.");
+        }}>Undo</WorkspaceButton>}
+        <WorkspaceButton variant="icon" icon="close" aria-label="Dismiss message" onClick={() => { setNotice(""); setLastDeleted(null); }} />
+      </div>}
     </div>
   );
 }
@@ -401,7 +594,19 @@ function StatCard({ icon: Icon, label, value, detail }) {
 
 // Capture page with voice input.
 // Capture page with voice input.
-function Dashboard({ notes, insights, onNavigate }) {
+function Dashboard({ notes, insights, onNavigate, onOpenSection, onOpenEvent, events, transactions, range, setRange, hiddenWidgets, setHiddenWidgets, onTaskUpdate }) {
+  const periodStart = new Date();
+  periodStart.setHours(0, 0, 0, 0);
+  if (range === "Week") periodStart.setDate(periodStart.getDate() - (periodStart.getDay() + 6) % 7);
+  if (range === "Month") periodStart.setDate(1);
+  const periodNotes = notes.filter((note) => new Date(note.createdAt) >= periodStart && new Date(note.createdAt) <= new Date());
+  const periodInsights = buildInsights(periodNotes);
+  const manualSpent = transactions.filter((item) => item.type === "expense" && item.date >= dateKey(periodStart) && item.date <= dateKey())
+    .reduce((sum, item) => sum + item.amount, 0);
+  const visible = (name) => !hiddenWidgets.includes(name);
+  const priorityTasks = workspaceTasks(notes).filter((task) => task.status !== "completed" &&
+    (isOverdue(task) || task.date === dateKey())).sort((a, b) => Number(isOverdue(b)) - Number(isOverdue(a))).slice(0, 5);
+  const todayEvents = events.filter((event) => event.date === dateKey()).sort((a, b) => a.time.localeCompare(b.time)).slice(0, 3);
   const recentNotes = notes.slice(0, 4);
   const allTasks = notes.flatMap((note) => note.tasks || []);
 
@@ -415,39 +620,52 @@ const taskProgress = allTasks.length
 
   const totalReceivables = notes
     .flatMap((note) => note.receivables || [])
+    .filter((item) => !item.paid)
     .reduce((sum, item) => sum + item.amount, 0);
 
   return (
     <section className="content-stack dashboard-content">
-      <div className="dashboard-welcome">
-        <div>
-          <span className="section-kicker">YOUR WORKSPACE OVERVIEW</span>
-          <h2>Your day, organised.</h2>
-          <p>Here's a quick look at your notes, finances and pending work.</p>
+      <section className="panel dashboard-priorities">
+        <div className="panel-heading">
+          <div><span className="section-kicker">YOUR DAY</span><h2>Today’s priorities</h2>
+            <p>Overdue tasks, today’s deadlines and scheduled events.</p></div>
+          <WorkspaceButton variant="text" icon="calendar" onClick={() => onNavigate("calendar")}>Calendar</WorkspaceButton>
         </div>
-
-        <button
-          className="button button-primary"
-          onClick={() => onNavigate("capture")}
-        >
-          <Plus size={17} /> Quick capture
-        </button>
+        {priorityTasks.length || todayEvents.length ? <div className="priority-list">
+          {priorityTasks.map((task) => <div className="priority-row" key={task.noteId + ":" + task.index}>
+            <label><input type="checkbox" onChange={() => onTaskUpdate(task.noteId, task.index, { status: "completed" })} /> <span>{task.title}</span></label>
+            <StatusBadge status={isOverdue(task) ? "Overdue" : "Pending"} />
+          </div>)}
+          {todayEvents.map((event) => <button className="priority-row priority-event" key={event.id}
+            onClick={() => onOpenEvent(event.id)}><span>{event.title}</span><span>{event.time}</span></button>)}
+        </div> : <EmptyState title="Your day is clear" detail="Tasks due today and scheduled events will appear here."
+          actionLabel="Capture a note" onAction={() => onNavigate("capture")} />}
+      </section>
+      <div className="workspace-row dashboard-controls">
+        <label>Overview period <select value={range} onChange={(e) => setRange(e.target.value)}>
+          {["Day", "Week", "Month"].map((x) => <option key={x}>{x}</option>)}</select></label>
+        <details><summary>Customize cards</summary>
+          {["Expenses", "Tasks", "Receivables", "Notes"].map((name) => <label key={name}>
+            <input type="checkbox" checked={visible(name)} onChange={() => setHiddenWidgets((current) =>
+              current.includes(name) ? current.filter((x) => x !== name) : [...current, name])} /> {name}
+          </label>)}
+        </details>
       </div>
 
       <div className="dashboard-grid">
-  <article className="panel dashboard-card stat-expenses">
+  {visible("Expenses") && <article className="panel dashboard-card stat-expenses">
     <div className="stat-card-top">
       <span>Total expenses</span>
       <div className="stat-icon">
         <Wallet size={20} />
       </div>
     </div>
-    <strong className="stat-value">₹{insights.totalSpent}</strong>
-    <span className="stat-detail">Across recorded notes</span>
+    <strong className="stat-value">₹{periodInsights.totalSpent + manualSpent}</strong>
+    <WorkspaceButton variant="text" icon="money" onClick={() => onOpenSection("ledger-expenses")}>View transactions</WorkspaceButton>
     <div className="stat-card-accent" />
-  </article>
+  </article>}
 
-  <article className="panel dashboard-card stat-tasks">
+  {visible("Tasks") && <article className="panel dashboard-card stat-tasks">
     <div className="stat-card-top">
       <span>Pending tasks</span>
       <div className="stat-icon">
@@ -456,6 +674,7 @@ const taskProgress = allTasks.length
     </div>
     <strong className="stat-value">{insights.openTasks.length}</strong>
     <span className="stat-detail">Tasks awaiting follow-up</span>
+    <WorkspaceButton variant="text" icon="task" onClick={() => onNavigate("tasks")}>Manage tasks</WorkspaceButton>
 
     <div className="stat-progress">
       <div className="stat-progress-heading">
@@ -469,9 +688,9 @@ const taskProgress = allTasks.length
         />
       </div>
     </div>
-  </article>
+  </article>}
 
-  <article className="panel dashboard-card stat-receivables">
+  {visible("Receivables") && <article className="panel dashboard-card stat-receivables">
     <div className="stat-card-top">
       <span>Money to collect</span>
       <div className="stat-icon">
@@ -480,20 +699,22 @@ const taskProgress = allTasks.length
     </div>
     <strong className="stat-value">₹{totalReceivables}</strong>
     <span className="stat-detail">Recorded receivables</span>
+    <WorkspaceButton variant="text" icon="money" onClick={() => onOpenSection("ledger-receivables")}>Manage receivables</WorkspaceButton>
     <div className="stat-card-accent" />
-  </article>
+  </article>}
 
-  <article className="panel dashboard-card stat-notes">
+  {visible("Notes") && <article className="panel dashboard-card stat-notes">
     <div className="stat-card-top">
-      <span>Notes this week</span>
+    <span>Notes this {range.toLowerCase()}</span>
       <div className="stat-icon">
         <FileText size={20} />
       </div>
     </div>
-    <strong className="stat-value">{insights.thisWeek.length}</strong>
+    <strong className="stat-value">{periodNotes.length}</strong>
     <span className="stat-detail">Recently captured information</span>
+    <WorkspaceButton variant="text" icon="note" onClick={() => onOpenSection("ledger-notes")}>Open notes</WorkspaceButton>
     <div className="stat-card-accent" />
-  </article>
+  </article>}
 </div>
       <div className="two-column-layout dashboard-overview-grid">
   {/* RECENT ACTIVITY */}
@@ -513,6 +734,7 @@ const taskProgress = allTasks.length
       <EmptyState
         title="No notes yet"
         detail="Your latest captured notes will appear here."
+        actionLabel="Capture a note" onAction={() => onNavigate("capture")}
       />
     ) : (
       <div className="dashboard-activity">
@@ -548,6 +770,7 @@ const taskProgress = allTasks.length
       <EmptyState
         title="No expenses recorded"
         detail="Your spending breakdown will appear here after you capture expenses."
+        actionLabel="Add expense in Ledger" onAction={() => onNavigate("ledger")}
       />
     ) : (
       <div className="category-list">
@@ -617,14 +840,11 @@ const taskProgress = allTasks.length
   </div>
 
   {insights.openTasks.length === 0 ? (
-    <div className="task-tracker-empty">
-      <CheckCircle2 size={28} />
-      <strong>You're all caught up!</strong>
-      <span>No pending tasks at the moment.</span>
-    </div>
+    <EmptyState title="You're all caught up!" detail="No pending tasks at the moment."
+      actionLabel="Open tasks" actionIcon="task" onAction={() => onNavigate("tasks")} />
   ) : (
     <div className="task-tracker-list">
-      {insights.openTasks.slice(0, 5).map((task, index) => (
+      {workspaceTasks(notes).filter((task) => task.status === "open").slice(0, 5).map((task, index) => (
         <div
           className="task-tracker-item"
           key={`${task.title}-${index}`}
@@ -638,9 +858,7 @@ const taskProgress = allTasks.length
             <span>Due {task.due}</span>
           </div>
 
-          <span className="task-pending-badge">
-            Pending
-          </span>
+          <StatusBadge status={isOverdue(task) ? "Overdue" : "Pending"} />
         </div>
       ))}
     </div>
@@ -655,6 +873,8 @@ function Capture({
   recordingStatus,
   transcript,
   onRecordingComplete,
+  onUseTranscript,
+  onRetry,
   onSample,
   onProcess,
 }) {
@@ -698,7 +918,7 @@ function Capture({
           onRecordingComplete={onRecordingComplete}
         />
 
-        <TranscriptPreview transcript={transcript} />
+        <TranscriptPreview transcript={transcript} onUse={onUseTranscript} status={recordingStatus} onRetry={onRetry} />
 
         <p className="feedback-message" aria-live="polite">
           {recordingStatus}
@@ -830,6 +1050,7 @@ function Ledger({
 
   const totalReceivables = notes
     .flatMap((note) => note.receivables || [])
+    .filter((item) => !item.paid)
     .reduce((sum, item) => sum + item.amount, 0);
 
   function handleAddTransaction(event) {
@@ -1006,53 +1227,6 @@ function Ledger({
         </form>
       </article>
 
-      <article className="panel transaction-form-panel">
-        <div className="panel-heading">
-          <div>
-            <span className="section-kicker">TRANSACTION HISTORY</span>
-            <h2>Your transactions</h2>
-          </div>
-          <span className="record-count">
-            {transactions.length} records
-          </span>
-        </div>
-
-        {transactions.length === 0 ? (
-          <EmptyState
-            title="No transactions yet"
-            detail="Add your first income or expense above."
-          />
-        ) : (
-          <div className="table-wrap">
-            <table className="data-table">
-              <thead>
-                <tr>
-                  <th>DATE</th>
-                  <th>DESCRIPTION</th>
-                  <th>CATEGORY</th>
-                  <th>TYPE</th>
-                  <th>AMOUNT</th>
-                </tr>
-              </thead>
-
-              <tbody>
-                {transactions.map((item) => (
-                  <tr key={item.id}>
-                    <td className="table-date">{item.date}</td>
-                    <td className="table-note">{item.description}</td>
-                    <td>{item.category}</td>
-                    <td>{item.type === "income" ? "Income" : "Expense"}</td>
-                    <td>
-                      {item.type === "income" ? "+" : "-"}₹{item.amount}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </article>
-
       {latest && (
         <article className="panel">
           <div className="panel-heading">
@@ -1063,9 +1237,7 @@ function Ledger({
               <h2>{latest.summary}</h2>
             </div>
 
-            <div className="status-badge">
-              <CheckCircle2 size={14} /> Processed
-            </div>
+            <StatusBadge status="Completed">Processed</StatusBadge>
           </div>
 
           <div className="ledger-stats">
@@ -1091,74 +1263,6 @@ function Ledger({
         </article>
       )}
 
-      <article className="panel">
-        <div className="panel-heading table-heading">
-          <div>
-            <span className="section-kicker">YOUR RECORDS</span>
-            <h2>All notes</h2>
-          </div>
-          <span className="record-count">{notes.length} records</span>
-        </div>
-
-        {notes.length === 0 ? (
-          <EmptyState
-            title="No notes yet"
-            detail="Capture your first note to see it here."
-          />
-        ) : (
-          <div className="table-wrap">
-            <table className="data-table">
-              <thead>
-                <tr>
-                  <th>DATE</th>
-                  <th>NOTE</th>
-                  <th>EXTRACTED DATA</th>
-                  <th>ACTIONS</th>
-                </tr>
-              </thead>
-
-              <tbody>
-                {notes.map((note) => (
-                 <tr key={note.id}>
-  <td className="table-date">
-    {formatDay(note.createdAt)}
-  </td>
-
-  <td className="table-note">{note.summary}</td>
-
-  <td>
-    <span className="table-meta">
-      {note.tasks.length} tasks · {note.people.length} people
-      · {note.expenses.length + note.receivables.length} money
-    </span>
-  </td>
-
-  <td>
-    <button
-      type="button"
-      className="delete-note-button"
-      onClick={() => {
-        const confirmed = window.confirm(
-          "Are you sure you want to delete this note?"
-        );
-
-        if (confirmed) {
-          onDeleteNote(note.id);
-        }
-      }}
-    >
-      <Trash2 size={15} />
-      Delete
-    </button>
-  </td>
-</tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </article>
-
     </section>
   );
 }
@@ -1172,7 +1276,7 @@ function MiniStat({ label, value }) {
 }
 
 // Dispatch page.
-function Dispatch({ actions, sent, report, onRun }) {
+function Dispatch({ actions, sent, report, onRun, onSchedule, onCapture }) {
   return (
     <section className="two-column-layout">
       <div className="content-stack">
@@ -1189,41 +1293,12 @@ function Dispatch({ actions, sent, report, onRun }) {
           <EmptyState
             title="No actions to dispatch"
             detail="There are no actions available for dispatch at this time."
+            actionLabel="Capture a note" onAction={onCapture}
           />
         ) : (
           <div className="action-list">
-            {actions.map((action) => (
-              <article className="action-card" key={action.id}>
-                <div className="action-card-heading">
-                  <div>
-                    <span className="action-kind">{action.kind}</span>
-                    <h3>{action.title}</h3>
-                    <p>{action.detail}</p>
-                  </div>
-
-                  <button
-                    type="button"
-                    className={`button ${
-                      sent[action.id] ? "button-complete" : "button-primary"
-                    }`}
-                    onClick={() => onRun(action)}
-                    disabled={Boolean(sent[action.id])}
-                  >
-                    {sent[action.id] ? (
-                      <CheckCircle2 size={16} />
-                    ) : (
-                      <Send size={16} />
-                    )}
-
-                    {sent[action.id] ? "Prepared" : "Prepare"}
-                  </button>
-                </div>
-
-                {sent[action.id] && (
-                  <pre className="payload-box">{action.payload}</pre>
-                )}
-              </article>
-            ))}
+            {actions.map((action) => <ActionDraft key={action.id} action={action} prepared={Boolean(sent[action.id])}
+              onPrepare={onRun} onSchedule={onSchedule} />)}
           </div>
         )}
       </div>
@@ -1244,6 +1319,7 @@ function Dispatch({ actions, sent, report, onRun }) {
           <EmptyState
             title="Nothing to report yet"
             detail="Prepare a progress report action to see it here."
+            actionLabel="Capture a note" onAction={onCapture}
           />
         ) : (
           <div className="report-lines">
@@ -1258,7 +1334,13 @@ function Dispatch({ actions, sent, report, onRun }) {
 }
 
 // Memory page.
-function Memory({ query, setQuery, onAsk, answer, matches, asked }) {
+function Highlight({ text, query }) {
+  const terms = query.toLowerCase().split(/\s+/).filter((term) => term.length > 2);
+  return text.split(/(\s+)/).map((part, index) => terms.some((term) => part.toLowerCase().includes(term))
+    ? <mark key={index}>{part}</mark> : part);
+}
+
+function Memory({ query, setQuery, onAsk, answer, matches, asked, onOpen, onCapture }) {
   return (
     <section className="content-stack">
       <article className="panel memory-panel">
@@ -1329,6 +1411,7 @@ function Memory({ query, setQuery, onAsk, answer, matches, asked }) {
         <EmptyState
           title="No matching notes"
           detail="Try another question or capture more notes."
+          actionLabel="Capture a note" onAction={onCapture}
         />
       ) : (
         <div className="memory-results">
@@ -1340,7 +1423,8 @@ function Memory({ query, setQuery, onAsk, answer, matches, asked }) {
 
               <div>
                 <strong>{formatDay(note.createdAt)}</strong>
-                <p>{note.raw}</p>
+                <p><Highlight text={note.raw} query={asked} /></p>
+                <WorkspaceButton variant="text" icon="note" onClick={() => onOpen(note)}>Open source note</WorkspaceButton>
               </div>
 
               <ChevronRight size={17} />
@@ -1353,7 +1437,7 @@ function Memory({ query, setQuery, onAsk, answer, matches, asked }) {
 }
 
 // Insights dashboard.
-function Insights({ insights }) {
+function Insights({ insights, onCapture }) {
   const comparison = insights.normal > 0
     ? Math.round(insights.ratio * 100)
     : 0;
@@ -1436,6 +1520,7 @@ function Insights({ insights }) {
             <EmptyState
               title="No expenses recorded"
               detail="Your expense breakdown will appear here after you capture notes containing spending."
+              actionLabel="Capture a note" onAction={onCapture}
             />
           ) : (
             <div className="category-list">
@@ -1560,6 +1645,7 @@ function Insights({ insights }) {
           <EmptyState
             title="No open tasks"
             detail="Tasks extracted from your notes will appear here."
+            actionLabel="Capture a note" onAction={onCapture}
           />
         ) : (
           <div className="extraction-list">
@@ -1586,16 +1672,3 @@ function Insights({ insights }) {
   );
 }
 
-// Reusable empty state.
-function EmptyState({ title, detail }) {
-  return (
-    <div className="empty-state">
-      <div className="empty-state-icon">
-        <FileText size={22} />
-      </div>
-
-      <strong>{title}</strong>
-      <p>{detail}</p>
-    </div>
-  );
-}

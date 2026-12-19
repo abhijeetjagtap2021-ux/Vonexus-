@@ -1,0 +1,198 @@
+.workspace-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  background: rgba(23, 42, 40, .46);
+  display: grid;
+  place-items: center;
+  padding: 16px;
+}
+.workspace-dialog {
+  width: min(720px, 100%);
+  max-height: 90vh;
+  overflow: auto;
+  background: white;
+  border-radius: 18px;
+  padding: 24px;
+  box-shadow: 0 20px 70px #193e3833;
+}
+.workspace-dialog .panel { box-shadow: none; padding: 16px 0; border: 0; }
+.workspace-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.workspace-row > div:first-child { flex: 1; }
+.workspace-fields {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 12px;
+  margin: 12px 0;
+}
+.workspace-fields > label { flex: 1 1 130px; }
+.workspace-section { display: grid; gap: 14px; }
+.workspace-section fieldset {
+  min-width: 0;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 12px;
+}
+.workspace-section legend { font-weight: 700; padding: 0 6px; }
+.workspace-section label, .workspace-dialog label, .action-card label {
+  display: block;
+  font-size: 14px;
+  font-weight: 600;
+}
+.workspace-section input:not([type=checkbox]), .workspace-section select,
+.workspace-section textarea, .workspace-dialog input:not([type=checkbox]),
+.workspace-dialog textarea, .action-card textarea, .workspace-week + .selected-date-events input {
+  display: block;
+  width: 100%;
+  padding: 9px 11px;
+  border: 1px solid #d8e6e1;
+  border-radius: 9px;
+  background: white;
+  color: var(--text);
+  margin-top: 5px;
+  font: inherit;
+}
+.workspace-section textarea, .workspace-dialog textarea, .action-card textarea { min-height: 90px; resize: vertical; }
+.workspace-section input[type=checkbox], .workspace-dialog input[type=checkbox] { accent-color: var(--primary); }
+.workspace-item {
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  overflow-wrap: anywhere;
+}
+.workspace-item p { margin: 5px 0; color: #657973; }
+.workspace-button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+.workspace-button svg { flex-shrink: 0; }
+.workspace-button.text-button {
+  border-radius: 9px;
+  padding: 8px 10px;
+  color: var(--primary-dark);
+  transition: background .2s ease, color .2s ease;
+}
+.workspace-button.text-button:hover:not(:disabled) { background: #f0f8f4; }
+.workspace-button.workspace-danger { color: #ad5148; }
+.workspace-button.workspace-danger:hover:not(:disabled) { background: #fff1ef; color: #963d35; }
+.workspace-icon-button {
+  width: 36px;
+  height: 36px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: #f4faf7;
+  color: var(--primary-dark);
+}
+.workspace-icon-button:hover { background: var(--primary-light); }
+.workspace-button.workspace-result {
+  display: flex;
+  width: 100%;
+  justify-content: flex-start;
+  text-align: left;
+  margin: 3px 0;
+  padding: 12px 14px;
+  font-size: 13px;
+  font-weight: 600;
+  border: 1px solid var(--border);
+  background: #fbfdfc;
+  overflow-wrap: anywhere;
+}
+.workspace-result svg:last-child { margin-left: auto; color: var(--primary); }
+.workspace-button.workspace-result:hover { background: #f0f8f4; border-color: #dceee5; }
+.workspace-top-button.button { min-height: 36px; padding: 0 12px; }
+.workspace-row .workspace-button { flex-shrink: 0; }
+.workspace-dialog > header { justify-content: space-between; padding-bottom: 16px; border-bottom: 1px solid var(--border); }
+.workspace-dialog > header h2 { font-size: 20px; font-weight: 800; letter-spacing: -.5px; }
+.workspace-dialog > header .workspace-icon-button { flex-shrink: 0; }
+.workspace-section input[type=file]::file-selector-button {
+  border: 1px solid #dceee5;
+  border-radius: 9px;
+  background: #f0f8f4;
+  color: var(--primary-dark);
+  font: inherit;
+  font-weight: 700;
+  padding: 8px 12px;
+  margin-right: 10px;
+  cursor: pointer;
+}
+.workspace-menu-toggle { display: none; }
+button.notification-button {
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: #f4faf7;
+  color: var(--primary-dark);
+  cursor: pointer;
+}
+button.notification-button:hover { background: var(--primary-light); }
+.workspace-toast {
+  position: fixed;
+  bottom: 20px;
+  right: 20px;
+  z-index: 1100;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 16px;
+  background: #214c40;
+  color: white;
+  border-radius: 12px;
+  box-shadow: var(--shadow);
+}
+.workspace-toast button { border: 0; border-radius: 6px; padding: 5px 9px; }
+.workspace-toast .workspace-button { color: white; background: #326353; }
+.workspace-toast .workspace-icon-button { width: 30px; height: 30px; }
+.workspace-week { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; }
+.month-navigation { flex-wrap: wrap; }
+.calendar-page .month-navigation .calendar-today-button {
+  display: inline-flex;
+  width: auto;
+  height: 37px;
+  min-height: 37px;
+  padding: 0 12px;
+}
+.calendar-page .month-navigation select, .workspace-section select {
+  min-height: 37px;
+  border: 1px solid #dceee5;
+  border-radius: 9px;
+  background: #f0f8f4;
+  color: var(--primary-dark);
+  font: inherit;
+  padding: 0 10px;
+}
+.dashboard-content details label { display: block; padding: 4px; }
+.workspace-section h2, .workspace-dialog h2 { margin: 0; }
+mark { background: #d8f2a6; color: inherit; border-radius: 3px; }
+:focus-visible { outline: 3px solid #299d85; outline-offset: 2px; }
+@media (max-width: 760px) {
+  .sidebar { position: relative; }
+  .workspace-menu-toggle {
+    display: grid;
+    place-items: center;
+    position: absolute;
+    top: 18px;
+    right: 16px;
+    width: 40px;
+    height: 40px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: white;
+    color: var(--primary-dark);
+  }
+  .sidebar:not(.menu-open) .sidebar-nav { display: none; }
+  .sidebar.menu-open .sidebar-nav { flex-direction: column; }
+  .sidebar.menu-open .nav-item { width: 100%; }
+  .sidebar .brand { margin-bottom: 0; }
+  .sidebar.menu-open .brand { margin-bottom: 14px; }
+  .workspace-dialog { padding: 16px; }
+  .workspace-top-button span { display: none; }
+  .workspace-toast { left: 12px; right: 12px; bottom: 12px; }
+  .sidebar-nav { overflow-x: auto; }
+  .main-area { min-width: 0; }
+  .workspace-fields > label { flex-basis: 100%; }
+}
