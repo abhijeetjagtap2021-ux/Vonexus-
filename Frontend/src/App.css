@@ -89,7 +89,7 @@ button:disabled {
 }
 
 .brand-copy span {
-  font-size: 9px;
+  font-size: 11px;
   color: var(--muted);
   letter-spacing: 2px;
   font-weight: 700;
@@ -99,7 +99,7 @@ button:disabled {
 .section-kicker,
 .eyebrow {
   color: var(--muted);
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 800;
   letter-spacing: 1.5px;
 }
@@ -213,7 +213,8 @@ button:disabled {
   display: block;
   margin-top: 3px;
   color: var(--muted);
-  font-size: 10px;
+  font-size: 11px;
+  font-weight: 600;
 }
 
 .online-dot {
@@ -446,7 +447,8 @@ button:disabled {
   display: block;
   margin-top: 5px;
   color: #9aa7af;
-  font-size: 10px;
+  font-size: 11px;
+  font-weight: 600;
 }
 
 /* Panels and headings */
@@ -518,7 +520,7 @@ button:disabled {
   display: block;
   margin-bottom: 9px;
   color: #72838c;
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 800;
   letter-spacing: 1.2px;
 }
@@ -616,7 +618,8 @@ button:disabled {
   display: block;
   margin-top: 4px;
   color: var(--muted);
-  font-size: 10px;
+  font-size: 11px;
+  font-weight: 600;
 }
 
 .extraction-check {
@@ -653,7 +656,7 @@ button:disabled {
   color: #278963;
   background: #e9f7ef;
   border-radius: 20px;
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 700;
 }
 
@@ -669,7 +672,8 @@ button:disabled {
 .ledger-stat span {
   display: block;
   color: var(--muted);
-  font-size: 10px;
+  font-size: 11px;
+  font-weight: 600;
 }
 
 .ledger-stat strong {
@@ -709,13 +713,15 @@ button:disabled {
 
 .data-chip strong {
   color: var(--text);
-  font-size: 10px;
+  font-size: 11px;
+  font-weight: 600;
 }
 
 .data-chip span {
   margin-top: 3px;
   color: var(--muted);
-  font-size: 9px;
+  font-size: 11px;
+  font-weight: 600;
 }
 
 .table-heading {
@@ -744,7 +750,7 @@ button:disabled {
   padding: 12px 13px;
   color: #84939b;
   background: #f7faf8;
-  font-size: 9px;
+  font-size: 11px;
   letter-spacing: 1px;
   font-weight: 800;
 }
@@ -769,7 +775,8 @@ button:disabled {
 .table-meta {
   color: var(--muted);
   white-space: nowrap;
-  font-size: 10px;
+  font-size: 11px;
+  font-weight: 600;
 }
 
 /* Dispatch */
@@ -810,7 +817,7 @@ button:disabled {
 
 .action-kind {
   color: var(--primary);
-  font-size: 9px;
+  font-size: 11px;
   font-weight: 800;
   letter-spacing: 1.1px;
   text-transform: uppercase;
@@ -839,8 +846,9 @@ button:disabled {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
   font-family: inherit;
-  font-size: 10px;
+  font-size: 11px;
   line-height: 1.7;
+  font-weight: 600;
 }
 
 .report-panel {
@@ -934,7 +942,7 @@ button:disabled {
   align-items: center;
   gap: 7px;
   color: var(--primary-dark);
-  font-size: 9px;
+  font-size: 11px;
   font-weight: 800;
   letter-spacing: 1px;
 }
@@ -981,7 +989,8 @@ button:disabled {
 
 .memory-result strong {
   color: var(--primary-dark);
-  font-size: 10px;
+  font-size: 11px;
+  font-weight: 600;
 }
 
 .memory-result p {
@@ -1195,8 +1204,9 @@ button:disabled {
 
   .stat-card-top {
     align-items: flex-start;
-    font-size: 10px;
-  }
+    font-size: 11px;
+  font-weight: 600;
+}
 
   .stat-icon {
     width: 29px;
@@ -1655,8 +1665,9 @@ button:disabled {
   }
 
   .calendar-weekday {
-    font-size: 10px;
-  }
+    font-size: 11px;
+  font-weight: 600;
+}
 
   .monthly-calendar-header {
     align-items: flex-start;
@@ -1871,7 +1882,7 @@ button:disabled {
 
 .voice-eyebrow {
   color: #299d85;
-  font-size: 9px;
+  font-size: 11px;
   font-weight: 800;
   letter-spacing: 1.8px;
 }
@@ -1901,7 +1912,7 @@ button:disabled {
   background: #eaf7f0;
   border: 1px solid #d9eee3;
   border-radius: 30px;
-  font-size: 9px;
+  font-size: 11px;
   font-weight: 800;
   letter-spacing: 0.8px;
 }
@@ -2059,8 +2070,9 @@ button:disabled {
 .recording-hint {
   margin-top: 12px;
   color: #9aa9a3;
-  font-size: 9px;
+  font-size: 11px;
   line-height: 1.5;
+  font-weight: 600;
 }
 
 .voice-error {
@@ -2133,7 +2145,8 @@ button:disabled {
 .audio-preview-copy span {
   margin-top: 4px;
   color: #8b9a9f;
-  font-size: 10px;
+  font-size: 11px;
+  font-weight: 600;
 }
 
 .audio-ready-label {
@@ -2141,7 +2154,7 @@ button:disabled {
   color: #258b68;
   background: #e8f7ef;
   border-radius: 20px;
-  font-size: 8px;
+  font-size: 11px;
   font-weight: 800;
   letter-spacing: 0.7px;
 }
@@ -2162,7 +2175,7 @@ button:disabled {
   color: #bd6258;
   background: transparent;
   border: 0;
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 700;
   transition: color 0.2s ease;
 }
@@ -3012,8 +3025,9 @@ button:disabled {
 
   .task-pending-badge {
     padding: 5px 7px;
-    font-size: 10px;
-  }
+    font-size: 11px;
+  font-weight: 600;
+}
 }
 /* ===== DASHBOARD OVERVIEW CARDS ===== */
 
@@ -3386,7 +3400,7 @@ button:disabled {
 .calendar-weekday {
   padding: 12px 0;
   color: #829b90;
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 800;
   letter-spacing: 1px;
 }
@@ -3549,7 +3563,8 @@ button:disabled {
 
 .event-modal-header span {
   color: #299d85;
-  font-size: 10px;
+  font-size: 11px;
+  font-weight: 600;
 }
 
 .event-modal-header h3 {
@@ -3675,8 +3690,9 @@ button:disabled {
 
   .calendar-weekday {
     padding: 9px 0;
-    font-size: 9px;
-  }
+    font-size: 11px;
+  font-weight: 600;
+}
 
   .month-navigation {
     gap: 8px;
@@ -3907,7 +3923,7 @@ button:disabled {
   display: inline-block;
   margin-bottom: 9px;
   color: #299d85;
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 800;
   letter-spacing: 1.5px;
 }

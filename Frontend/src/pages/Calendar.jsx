@@ -1,5 +1,6 @@
 import { useState } from "react";
 import WorkspaceButton from "../components/WorkspaceButton";
+import { GlidingTabs, HoldToDeleteButton, SquashToggle } from "../components/Interactions";
 import {
   CalendarDays,
   Plus,
@@ -42,6 +43,7 @@ export default function Calendar({
   const [reminder, setReminder] = useState("15");
   const [editingId, setEditingId] = useState(null);
   const [notificationStatus, setNotificationStatus] = useState("");
+  const [formError, setFormError] = useState("");
   const [calendarView, setCalendarView] = useState("Month");
   const [repeat, setRepeat] = useState(false);
 
@@ -92,14 +94,15 @@ export default function Calendar({
   // Add or update an event
   function handleSubmit(e) {
     e.preventDefault();
+    setFormError("");
 
     if (!title.trim() || !date || !time) {
-      alert("Please fill in all fields");
+      setFormError("Please enter an event name, date, and time before saving.");
       return;
     }
 
     if (new Date(`${date}T${time}`).getTime() <= Date.now()) {
-      alert("Please choose a future date and time.");
+      setFormError("Please choose a date and time in the future.");
       return;
     }
 
@@ -143,7 +146,7 @@ function handleAcceptSuggestion() {
   );
 
   if (eventDateTime.getTime() <= Date.now()) {
-    alert("This suggested event is no longer in the future.");
+    setFormError("The suggested event time has already passed. Edit the date or time below to schedule it.");
     onSuggestionHandled?.();
     return;
   }
@@ -181,9 +184,8 @@ function handleAcceptSuggestion() {
     setReminder(String(event.reminder ?? 0));
   }
 
-  // Delete an event
+  // Delete an event (confirmed via HoldToDeleteButton)
   function handleDelete(id) {
-    if (!window.confirm("Delete this event?")) return;
     setEvents((current) =>
       current.filter((event) => event.id !== id)
     );
@@ -359,9 +361,12 @@ function handleAcceptSuggestion() {
           </div>
 
           <div className="month-navigation">
-            <select aria-label="Calendar view" value={calendarView} onChange={(e) => setCalendarView(e.target.value)}>
-              {["Day", "Week", "Month"].map((mode) => <option key={mode}>{mode}</option>)}
-            </select>
+            <GlidingTabs
+              ariaLabel="Calendar view"
+              activeId={calendarView}
+              onChange={setCalendarView}
+              items={["Day", "Week", "Month"].map((mode) => ({ id: mode, label: mode }))}
+            />
             <WorkspaceButton icon="calendar" className="calendar-today-button" onClick={() => {
               const now = new Date();
               setSelectedDate(formatDateKey(now));
@@ -563,15 +568,11 @@ function handleAcceptSuggestion() {
                 Edit Event
               </button>
 
-              <button
-                type="button"
-                onClick={() => {
-                  handleDelete(selectedEvent.id);
-                }}
-              >
-                <Trash2 size={16} />
-                Delete Event
-              </button>
+              <HoldToDeleteButton
+                label="Hold to delete"
+                holdingLabel="Deleting..."
+                onDelete={() => handleDelete(selectedEvent.id)}
+              />
             </div>
           </div>
         </div>
@@ -633,7 +634,8 @@ function handleAcceptSuggestion() {
           {editingId !== null ? "Edit Event" : "Add New Event"}
         </h3>
 
-        <form onSubmit={handleSubmit}>
+        <form onSubmit={handleSubmit} noValidate>
+          {formError && <p className="inline-error-banner" role="alert">{formError}</p>}
 
           <label>Event Name</label>
 
@@ -661,8 +663,15 @@ function handleAcceptSuggestion() {
             onChange={(e) => setTime(e.target.value)}
             required
           />
-          {editingId === null && <label><input type="checkbox" checked={repeat}
-            onChange={(e) => setRepeat(e.target.checked)} /> Repeat weekly for 8 occurrences</label>}
+          {editingId === null && (
+            <div style={{ marginTop: "8px", marginBottom: "8px" }}>
+              <SquashToggle
+                checked={repeat}
+                onChange={setRepeat}
+                label="Repeat weekly for 8 occurrences"
+              />
+            </div>
+          )}
 
           {/* Reminder Settings */}
           <div className="reminder-card">
@@ -785,13 +794,11 @@ function handleAcceptSuggestion() {
                   <Pencil size={18} />
                 </button>
 
-                <button
-                  type="button"
-                  onClick={() => handleDelete(event.id)}
-                  aria-label="Delete event"
-                >
-                  <Trash2 size={18} />
-                </button>
+                <HoldToDeleteButton
+                  iconOnly
+                  ariaLabel="Delete event"
+                  onDelete={() => handleDelete(event.id)}
+                />
               </div>
             </div>
           ))

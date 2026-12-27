@@ -48,10 +48,10 @@ export default function LandingPage({ onLaunch }) {
               <span>Intelligently.</span>
             </h1>
 
-            <p>
-              Capture your thoughts, organise your tasks,
+            <p className="hanging-quote">
+              <span className="quote-mark-open">“</span>Capture your thoughts, organise your tasks,
               manage your money and rediscover information
-              with one intelligent personal workspace.
+              with one intelligent personal workspace.<span className="quote-mark-close">”</span>
             </p>
 
             <div className="hero-buttons">

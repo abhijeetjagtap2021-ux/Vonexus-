@@ -49,9 +49,10 @@
   line-height: 1.6;
 }
 .app-shell .section-kicker, .app-shell .eyebrow {
-  font-size: 10px;
+  font-size: 11px;
   letter-spacing: 1.3px;
   line-height: 1.5;
+  font-weight: 600;
 }
 
 .dashboard-priorities .panel-heading { margin-bottom: 16px; align-items: center; }

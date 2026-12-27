@@ -1,0 +1,604 @@
+/* ============================================================================
+   VOXNEXUS GLOBAL CRAFT & POLISH PASS
+   - Unified neutral grey family (slate-neutral)
+   - High-contrast readable text without harsh blinding colors
+   - Consistent alignment, shadows, and persistent focus outlines
+   - Zero horizontal slide scroll
+   - Single-line button text (no 2-line wrapping)
+   - Crisp weights on small text (no thin letters)
+   - Slashed zeros in code/monospace elements
+   - Synchronized fade transitions for overlapping elements
+   - Hanging quote marks outside text
+   - Smooth GPU-composited motion
+   ============================================================================ */
+
+:root {
+  /* Unified neutral grey scale */
+  --gray-50: #f8fafc;
+  --gray-100: #f1f5f9;
+  --gray-200: #dde4ec;
+  --gray-300: #c5cfd9;
+  --gray-400: #8c9aa8;
+  --gray-500: #5a6775;
+  --gray-600: #455260;
+  --gray-700: #2f3b47;
+  --gray-800: #1f2933;
+  --gray-900: #111821;
+
+  /* Shared surfaces. The light palette is defined in App.css. */
+  --surface: #ffffff;
+  --surface-soft: var(--gray-50);
+
+  /* Layered shadows */
+  --shadow-sm: 0 2px 6px rgba(17, 24, 33, 0.05), 0 1px 2px rgba(17, 24, 33, 0.04);
+  --shadow: 0 8px 28px rgba(31, 75, 64, 0.055);
+  --shadow-lg: 0 18px 44px rgba(17, 24, 33, 0.13), 0 6px 16px rgba(17, 24, 33, 0.06);
+}
+
+/* 1. No horizontal slide scroll */
+html,
+body,
+#root {
+  max-width: 100%;
+  overflow-x: clip;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+.landing-page,
+.app-shell,
+.main-area,
+.page-content {
+  min-width: 0;
+  max-width: 100%;
+}
+
+/* 2. Unified grey & readable text across Light Mode */
+.app-shell,
+.landing-page {
+  color: var(--text);
+  background: var(--background);
+}
+
+.app-shell :is(
+  .page-subtitle,
+  .panel-heading p,
+  .panel-description,
+  .overview-subtitle,
+  .stat-detail,
+  .workspace-item p,
+  .task-tracker-details span,
+  .sidebar-tip p,
+  .sidebar-profile span,
+  .date-display,
+  .section-kicker,
+  .eyebrow,
+  .workspace-label,
+  .field-label,
+  .record-count,
+  .table-date,
+  .table-meta,
+  .data-table th,
+  .calendar-event p,
+  .memory-result p,
+  .empty-state p,
+  .recording-copy p
+),
+.landing-page :is(
+  .landing-brand span,
+  .landing-nav-links a,
+  .hero-content > p,
+  .hero-trust,
+  .landing-section-heading p,
+  .landing-cta p,
+  .landing-feature-card p,
+  .landing-footer,
+  .preview-main > p,
+  .preview-cards span,
+  .preview-floating-card span
+) {
+  color: var(--gray-600);
+}
+
+.app-shell .breadcrumb,
+.app-shell .brand-copy span {
+  color: var(--gray-600);
+}
+
+.app-shell .nav-item,
+.app-shell .gliding-tab-item {
+  color: var(--gray-600);
+}
+
+.app-shell .nav-item.active,
+.app-shell .gliding-tab-item.is-active {
+  color: var(--primary-dark);
+}
+
+.app-shell input::placeholder,
+.app-shell textarea::placeholder,
+.landing-page input::placeholder {
+  color: var(--gray-500);
+  opacity: 1;
+}
+
+/* 3. No thin letters on small text (minimum weight 500-600 and >= 11px) */
+.app-shell :is(
+  small,
+  .eyebrow,
+  .section-kicker,
+  .workspace-label,
+  .field-label,
+  .stat-detail,
+  .status-pill,
+  .status-badge,
+  .record-count,
+  .feedback-message,
+  .search-kbd,
+  .data-table th,
+  .data-table td,
+  .table-meta,
+  .date-display,
+  .page-preview-caption,
+  .elastic-pull-pill
+),
+.landing-page :is(
+  .landing-brand span,
+  .hero-badge,
+  .hero-trust,
+  .landing-section-heading > span,
+  .landing-cta > span,
+  .landing-feature-card p,
+  .landing-footer,
+  .preview-top,
+  .preview-caption,
+  .preview-main > p,
+  .preview-cards span,
+  .preview-note > span,
+  .preview-input,
+  .preview-process,
+  .preview-floating-card strong,
+  .preview-floating-card span
+) {
+  font-size: max(11px, 0.72rem);
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+.app-shell .page-subtitle,
+.app-shell .panel-description,
+.app-shell .panel-heading p,
+.app-shell .overview-subtitle,
+.app-shell .workspace-item p,
+.app-shell .memory-result p,
+.app-shell .calendar-event p,
+.landing-page .hero-content > p {
+  font-weight: 500;
+  line-height: 1.65;
+}
+
+/* 4. Do not make button lines split into two lines */
+button,
+.button,
+.workspace-button,
+.text-button,
+.gliding-tab-item,
+.hold-delete-btn,
+.button-menu-trigger,
+.progress-morph-btn,
+.launch-nav-button,
+.hero-primary-button,
+.hero-secondary-button,
+.record-button,
+.delete-recording-button,
+.search-unroll-trigger,
+.elastic-pull-pill,
+.calendar-today-button {
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+/* Allow long content in full-width search/event list rows while keeping action buttons single-line */
+.workspace-result,
+.priority-event,
+.selected-event-info {
+  white-space: normal;
+}
+
+/* 5. Line everything up cleanly */
+.topbar,
+.topbar-right,
+.breadcrumb,
+.page-heading,
+.dashboard-controls,
+.workspace-row,
+.stat-card-top,
+.capture-footer,
+.memory-search,
+.landing-nav,
+.hero-buttons,
+.calendar-page .month-navigation {
+  align-items: center;
+}
+
+.page-heading-main {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  min-width: 0;
+}
+
+.page-heading-copy {
+  min-width: 0;
+}
+
+.page-heading-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-shrink: 0;
+}
+
+/* Page preview picture card */
+.page-preview-card {
+  margin: 0;
+  padding: 6px;
+  border-radius: 13px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-sm);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.page-preview-svg {
+  width: 118px;
+  height: 68px;
+  display: block;
+}
+
+.page-preview-caption {
+  color: var(--gray-600);
+  letter-spacing: 0.8px;
+  font-size: 10.5px;
+  font-weight: 700;
+}
+
+/* 6. Slashed zeros in code, kbd, monospace IDs & payloads */
+code,
+pre,
+kbd,
+.search-kbd,
+.payload-box,
+.code-text,
+.slashed-zero {
+  font-family: "JetBrains Mono", "Cascadia Mono", Consolas, monospace;
+  font-variant-numeric: slashed-zero;
+  font-feature-settings: "zero" 1;
+}
+
+/* 7. Keep the outline (visible focus rings and crisp boundaries) */
+:focus-visible,
+.note-input:focus-visible,
+.memory-search input:focus-visible,
+.search-unroll-bar input:focus-visible,
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible,
+button:focus-visible,
+a:focus-visible {
+  outline: 2.5px solid var(--primary) !important;
+  outline-offset: 2px !important;
+}
+
+.app-shell[data-theme="dark"] :focus-visible {
+  outline: 2.5px solid #e2e8f0 !important;
+  outline-offset: 2px !important;
+}
+
+.app-shell .panel,
+.app-shell .workspace-item,
+.app-shell .dashboard-card,
+.app-shell .action-card,
+.app-shell .insight-card,
+.app-shell .memory-result,
+.app-shell .workspace-dialog,
+.app-shell .event-modal,
+.landing-page .landing-feature-card,
+.landing-page .preview-window {
+  outline: 1px solid rgba(17, 24, 33, 0.04);
+}
+
+/* 8. Add layered shadows (light + dark) */
+.app-shell .panel,
+.app-shell .dashboard-card,
+.app-shell .action-card,
+.app-shell .insight-card,
+.app-shell .memory-result,
+.app-shell .task-tracker-panel,
+.app-shell .dashboard-overview-card,
+.landing-page .landing-feature-card {
+  box-shadow: var(--shadow) !important;
+}
+
+.app-shell .button-primary,
+.landing-page .hero-primary-button,
+.landing-page .launch-nav-button {
+  box-shadow: 0 6px 16px rgba(31, 122, 104, 0.24);
+}
+
+.app-shell .button-secondary,
+.app-shell .workspace-icon-button,
+.app-shell .notification-button,
+.app-shell .hold-delete-btn,
+.app-shell .liquid-heart-btn {
+  box-shadow: var(--shadow-sm);
+}
+
+.app-shell .workspace-dialog,
+.app-shell .event-modal,
+.app-shell .button-menu-surface,
+.app-shell .search-unroll-dropdown {
+  box-shadow: var(--shadow-lg) !important;
+}
+
+.app-shell[data-theme="dark"] {
+  --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.35);
+  --shadow: 0 10px 26px rgba(0, 0, 0, 0.48), 0 2px 6px rgba(0, 0, 0, 0.3);
+  --shadow-lg: 0 22px 54px rgba(0, 0, 0, 0.68);
+  --gray-50: #1b1b1b;
+  --gray-100: #242424;
+  --gray-200: #383838;
+  --gray-300: #4a4a4a;
+  --gray-400: #8c8c8c;
+  --gray-500: #adadad;
+  --gray-600: #c8c8c8;
+  --gray-700: #d4d4d4;
+  --gray-800: #e3e3e3;
+  --gray-900: #f2f2f2;
+  --border: #383838;
+  --muted: #c8c8c8;
+}
+
+.app-shell[data-theme="dark"] :is(
+  .panel,
+  .dashboard-card,
+  .action-card,
+  .insight-card,
+  .memory-result,
+  .task-tracker-panel,
+  .dashboard-overview-card,
+  .page-preview-card
+) {
+  box-shadow: var(--shadow) !important;
+}
+
+.app-shell[data-theme="dark"] :is(.button-primary, .button-secondary, .hold-delete-btn, .liquid-heart-btn) {
+  box-shadow: var(--shadow-sm) !important;
+}
+
+/* 9. Hang quote marks outside the text */
+.hanging-quote,
+blockquote {
+  margin: 0;
+  hanging-punctuation: first allow-end last;
+  padding-left: 0.48em;
+  text-indent: -0.48em;
+  quotes: "“" "”" "‘" "’";
+}
+
+.hanging-quote:has(.quote-mark) {
+  position: relative;
+  padding-inline-start: 0.6em;
+  text-indent: 0;
+  hanging-punctuation: none;
+}
+
+.quote-mark-open {
+  position: absolute;
+  inset-inline-start: 0;
+  top: 0;
+}
+
+.quote-mark-close {
+  display: inline-block;
+  width: 0;
+  white-space: nowrap;
+  vertical-align: baseline;
+}
+
+/* 10. Smooth GPU-composited animations & synchronized overlapping fades */
+.hold-delete-fill {
+  width: 100% !important;
+  transform-origin: left center;
+  transition: transform 0.05s linear;
+}
+
+.progress-morph-track {
+  width: 100% !important;
+  transform-origin: left center;
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Synchronize ButtonMenu trigger/surface crossfade so overlapping elements fade together */
+.button-menu-root {
+  isolation: isolate;
+}
+
+.button-menu-trigger {
+  transition: opacity 0.22s ease, transform 0.22s ease;
+}
+
+.button-menu-surface {
+  transition:
+    opacity 0.22s ease,
+    transform 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+    visibility 0.22s ease;
+  visibility: hidden;
+}
+
+/* The surface owns the fade for its contents. */
+.button-menu-surface .button-menu-item,
+.button-menu-surface.is-open .button-menu-item {
+  opacity: 1;
+  transform: none;
+  transition: background-color 0.16s ease;
+}
+
+.button-menu-surface.is-open {
+  visibility: visible;
+}
+
+/* Synchronize SkeletonHandoff crossfade in a stacked CSS grid */
+.skeleton-handoff {
+  display: grid;
+}
+
+.skeleton-handoff > .skeleton-stage,
+.skeleton-handoff > .skeleton-content-reveal {
+  grid-area: 1 / 1;
+}
+
+.skeleton-handoff .skeleton-stage {
+  opacity: 1;
+  transition: opacity 0.22s ease;
+}
+
+.skeleton-handoff.is-handoff .skeleton-stage {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.skeleton-handoff .skeleton-content-reveal {
+  animation: none;
+}
+
+.skeleton-handoff.is-handoff .skeleton-content-reveal {
+  animation: vox-fade-in 0.22s ease both;
+}
+
+.skeleton-handoff.is-handoff .skeleton-stage *::after {
+  animation: none;
+}
+
+/* Synchronize Modal overlay + dialog fade-in */
+.workspace-overlay,
+.event-modal-overlay {
+  animation: vox-fade-in 0.2s ease-out;
+}
+
+@keyframes vox-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+/* Inline plain-words error banner */
+.inline-error-banner {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid #e7b5b0;
+  background: #fff4f3;
+  color: #8c2f27;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+.app-shell[data-theme="dark"] .inline-error-banner {
+  background: #292929;
+  border-color: #666666;
+  color: #f0f0f0;
+}
+
+.app-shell[data-theme="dark"] .hold-delete-btn {
+  background: #292929;
+  border-color: #606060;
+  color: #eeeeee;
+}
+
+.app-shell[data-theme="dark"] .hold-delete-btn:is(:hover, .is-holding, .is-done),
+.app-shell[data-theme="dark"] .liquid-heart-btn:is(:hover, .is-active) {
+  background: #383838;
+  border-color: #888888;
+  color: #ffffff;
+}
+
+.app-shell[data-theme="dark"] .hold-delete-fill {
+  background: rgba(255, 255, 255, 0.16);
+}
+
+.app-shell[data-theme="dark"] .hold-ring-bg {
+  stroke: rgba(255, 255, 255, 0.2);
+}
+
+.app-shell[data-theme="dark"] .liquid-heart-btn.is-active .liquid-heart-outline {
+  stroke: #ffffff;
+}
+
+.app-shell[data-theme="dark"] .liquid-heart-particles span {
+  background: #dddddd;
+}
+
+.button-menu-surface {
+  min-width: min(248px, calc(100vw - 32px));
+  max-width: calc(100vw - 32px);
+}
+
+.button-menu-item-text {
+  min-width: 0;
+}
+
+.button-menu-item-text small {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.payload-box {
+  overflow: visible;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Responsive alignment without slide scroll */
+@media (max-width: 900px) {
+  .page-heading {
+    flex-wrap: wrap;
+    align-items: flex-start;
+  }
+  .page-heading-main {
+    width: 100%;
+    justify-content: space-between;
+  }
+}
+
+@media (max-width: 760px) {
+  .sidebar-nav {
+    overflow-x: visible !important;
+  }
+  .gliding-tabs.is-vertical {
+    gap: 5px;
+  }
+  .page-preview-card {
+    display: none;
+  }
+  .search-unroll-bar {
+    width: min(210px, 50vw);
+  }
+}

@@ -1,7 +1,9 @@
 import WorkspaceButton from "./WorkspaceButton";
 import EmptyState from "./EmptyState";
 import StatusBadge from "./StatusBadge";
+import { GlidingTabs, HoldToDeleteButton, LiquidHeart, ProgressButton, SquashToggle } from "./Interactions";
 import { useEffect, useRef, useState } from "react";
+import { Check, Download, Save } from "lucide-react";
 import { dateKey, isOverdue, workspaceTasks, downloadFile, transactionsCsv } from "../lib/workspace";
 import { parseNote } from "../lib/engine";
 
@@ -71,13 +73,31 @@ export function NoteReview({ note, onSave, onCancel }) {
         setEdited({ ...edited, [group]: [...edited[group], defaults[group]] });
       }}>Add {group === "people" ? "person" : group.slice(0, -1)}</WorkspaceButton>
     </fieldset>)}
-    <div className="workspace-row">
-      <WorkspaceButton variant="secondary" onClick={onCancel}>Cancel</WorkspaceButton>
-      <WorkspaceButton variant="primary" icon="save" disabled={!edited.raw.trim() ||
-        edited.tasks.some((x) => !x.title.trim()) || edited.people.some((x) => !x.name.trim()) ||
-        edited.expenses.some((x) => !x.description.trim() || !(x.amount > 0)) ||
-        edited.receivables.some((x) => !x.person.trim() || !(x.amount > 0))} onClick={() => onSave(edited)}>Save note</WorkspaceButton>
-    </div>
+    {(() => {
+      const missingRaw = !edited.raw.trim();
+      const missingTask = edited.tasks.some((x) => !x.title.trim());
+      const missingPerson = edited.people.some((x) => !x.name.trim());
+      const badExpense = edited.expenses.some((x) => !x.description.trim() || !(x.amount > 0));
+      const badReceivable = edited.receivables.some((x) => !x.person.trim() || !(x.amount > 0));
+      const validationMsg = missingRaw
+        ? "Note text cannot be empty before saving."
+        : missingTask
+        ? "Every task needs a title before saving."
+        : missingPerson
+        ? "Every person entry needs a name before saving."
+        : badExpense
+        ? "Every expense needs a description and an amount greater than zero."
+        : badReceivable
+        ? "Every receivable needs a person name and an amount greater than zero."
+        : "";
+      return <>
+        {validationMsg && <p className="inline-error-banner" role="alert">{validationMsg}</p>}
+        <div className="workspace-row">
+          <WorkspaceButton variant="secondary" onClick={onCancel}>Cancel</WorkspaceButton>
+          <WorkspaceButton variant="primary" icon="save" disabled={Boolean(validationMsg)} onClick={() => onSave(edited)}>Save note</WorkspaceButton>
+        </div>
+      </>;
+    })()}
   </div>;
 }
 
@@ -89,9 +109,14 @@ export function TasksPage({ notes, onUpdate, onSchedule, onCapture }) {
     filter === "Completed" ? task.status === "completed" : task.status !== "completed"));
   return <section className="panel workspace-section">
     <h2>Task list</h2>
-    <div className="workspace-row"><label>Filter <select value={filter} onChange={(e) => setFilter(e.target.value)}>
-      {["All", "Pending", "Completed", "Overdue"].map((x) => <option key={x}>{x}</option>)}
-    </select></label></div>
+    <div className="workspace-row">
+      <GlidingTabs
+        ariaLabel="Filter tasks"
+        activeId={filter}
+        onChange={setFilter}
+        items={["All", "Pending", "Completed", "Overdue"].map((x) => ({ id: x, label: x }))}
+      />
+    </div>
     {!visible.length && <EmptyState title="No tasks in this view" detail="Capture a note with a task or change the filter."
       actionLabel="Capture a note" onAction={onCapture} />}
     {visible.map((task) => <article id={"task-" + task.noteId + "-" + task.index} className="workspace-item" key={task.noteId + ":" + task.index}>
@@ -106,10 +131,20 @@ export function TasksPage({ notes, onUpdate, onSchedule, onCapture }) {
         <label>Due date<input type="date" value={editing.date || ""} onChange={(e) => setEditing({ ...editing, date: e.target.value })} /></label>
         <label>Priority<select value={editing.priority || "Normal"} onChange={(e) => setEditing({ ...editing, priority: e.target.value })}>
           {["Low", "Normal", "High"].map((x) => <option key={x}>{x}</option>)}</select></label>
-        <WorkspaceButton variant="primary" icon="save" disabled={!editing.title.trim()} onClick={() => {
-          onUpdate(task.noteId, task.index, { title: editing.title.trim(), date: editing.date, priority: editing.priority,
-            due: editing.date || task.due }); setEditing(null);
-        }}>Save</WorkspaceButton><WorkspaceButton onClick={() => setEditing(null)}>Cancel</WorkspaceButton>
+        <ProgressButton
+          variant="primary"
+          icon={Save}
+          label="Save"
+          progressLabel="Saving..."
+          doneLabel="Saved"
+          duration={350}
+          disabled={!editing.title.trim()}
+          onClick={() => {
+            onUpdate(task.noteId, task.index, { title: editing.title.trim(), date: editing.date, priority: editing.priority,
+              due: editing.date || task.due }); setEditing(null);
+          }}
+        />
+        <WorkspaceButton onClick={() => setEditing(null)}>Cancel</WorkspaceButton>
       </div> : <div className="workspace-row"><WorkspaceButton icon="edit" onClick={() => setEditing(task)}>Edit task</WorkspaceButton>
         <WorkspaceButton icon="calendar" onClick={() => onSchedule(task)}>Schedule</WorkspaceButton></div>}
     </article>)}
@@ -123,8 +158,16 @@ export function ActionDraft({ action, prepared, onPrepare, onSchedule }) {
     <span className="action-kind">{action.kind}</span><h3>{action.title}</h3><p>{action.detail}</p>
     <label>Draft<textarea value={payload} onChange={(e) => setPayload(e.target.value)} /></label>
     <div className="workspace-row">
-      <WorkspaceButton variant="primary" icon="check" disabled={prepared} onClick={() => onPrepare({ ...action, payload })}>
-        {prepared ? "Prepared" : "Prepare"}</WorkspaceButton>
+      <ProgressButton
+        variant="primary"
+        icon={Check}
+        label={prepared ? "Prepared" : "Prepare"}
+        progressLabel="Preparing..."
+        doneLabel="Prepared"
+        duration={450}
+        disabled={prepared}
+        onClick={() => onPrepare({ ...action, payload })}
+      />
       <WorkspaceButton icon="copy" onClick={async () => {
         try { await navigator.clipboard.writeText(payload); setFeedback("Copied."); }
         catch { setFeedback("Copy unavailable. Select the draft text to copy it."); }
@@ -135,18 +178,27 @@ export function ActionDraft({ action, prepared, onPrepare, onSchedule }) {
   </article>;
 }
 
-export function LedgerTools({ notes, transactions, onEdit, onDeleteNote, onTransaction, onDeleteTransaction, onPaid }) {
+export function LedgerTools({ notes, transactions, favorites = [], onToggleFavorite, onEdit, onDeleteNote, onTransaction, onDeleteTransaction, onPaid }) {
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState("newest");
   const [month, setMonth] = useState("");
   const [noteMonth, setNoteMonth] = useState("");
+  const [onlyFavorites, setOnlyFavorites] = useState(false);
   const [editing, setEditing] = useState(null);
   const filtered = notes.filter((note) => note.raw.toLowerCase().includes(query.toLowerCase()) &&
-    (!noteMonth || dateKey(new Date(note.createdAt)).startsWith(noteMonth)))
+    (!noteMonth || dateKey(new Date(note.createdAt)).startsWith(noteMonth)) &&
+    (!onlyFavorites || favorites.includes(note.id)))
     .sort((a, b) => sort === "newest" ? b.createdAt.localeCompare(a.createdAt) : a.createdAt.localeCompare(b.createdAt));
   const rows = transactions.filter((item) => !month || item.date.startsWith(month));
   return <section className="panel workspace-section">
-    <h2 id="ledger-notes">Manage records</h2>
+    <div className="workspace-row" style={{ justifyContent: "space-between" }}>
+      <h2 id="ledger-notes">Manage records</h2>
+      <SquashToggle
+        checked={onlyFavorites}
+        onChange={setOnlyFavorites}
+        label="Favorites only"
+      />
+    </div>
     <div className="workspace-fields">
       <label>Search notes<input value={query} onChange={(e) => setQuery(e.target.value)} /></label>
       <label>Sort notes<select value={sort} onChange={(e) => setSort(e.target.value)}>
@@ -155,8 +207,19 @@ export function LedgerTools({ notes, transactions, onEdit, onDeleteNote, onTrans
     </div>
     {filtered.length ? filtered.map((note) => <article id={"note-" + note.id} className="workspace-item workspace-row" key={note.id}>
       <div><strong>{note.summary}</strong><p>{new Date(note.createdAt).toLocaleDateString()}</p></div>
-      <div className="workspace-row"><WorkspaceButton icon="edit" onClick={() => onEdit(note)}>View / edit</WorkspaceButton>
-        <WorkspaceButton variant="text" icon="delete" className="workspace-danger" onClick={() => onDeleteNote(note.id)}>Delete</WorkspaceButton></div>
+      <div className="workspace-row">
+        <LiquidHeart
+          active={favorites.includes(note.id)}
+          onToggle={() => onToggleFavorite?.(note.id)}
+          label={note.summary}
+        />
+        <WorkspaceButton icon="edit" onClick={() => onEdit(note)}>View / edit</WorkspaceButton>
+        <HoldToDeleteButton
+          label="Hold to delete"
+          holdingLabel="Deleting..."
+          onDelete={() => onDeleteNote(note.id)}
+        />
+      </div>
     </article>) : <p>No matching notes.</p>}
     <h2 id="ledger-expenses">Transactions</h2>
     <div className="workspace-row"><label>Month<input type="month" value={month} onChange={(e) => setMonth(e.target.value)} /></label>
@@ -170,7 +233,13 @@ export function LedgerTools({ notes, transactions, onEdit, onDeleteNote, onTrans
         <WorkspaceButton variant="primary" icon="save" disabled={!editing.description.trim() || !editing.date || !(editing.amount > 0)} onClick={() => { onTransaction(editing); setEditing(null); }}>Save</WorkspaceButton>
         <WorkspaceButton onClick={() => setEditing(null)}>Cancel</WorkspaceButton>
       </div> : <div className="workspace-row"><span>{item.date} · {item.description} · {item.type} ₹{item.amount} · {item.category}</span>
-        <WorkspaceButton icon="edit" onClick={() => setEditing(item)}>Edit</WorkspaceButton><WorkspaceButton variant="text" icon="delete" className="workspace-danger" onClick={() => onDeleteTransaction(item.id)}>Delete</WorkspaceButton></div>}
+        <WorkspaceButton icon="edit" onClick={() => setEditing(item)}>Edit</WorkspaceButton>
+        <HoldToDeleteButton
+          label="Hold to delete"
+          holdingLabel="Deleting..."
+          onDelete={() => onDeleteTransaction(item.id)}
+        />
+      </div>}
     </article>)}
     <h2 id="ledger-receivables">Receivables</h2>
     {notes.flatMap((note) => note.receivables.map((item, index) => <article className="workspace-item workspace-row" key={note.id + ":" + index}>
@@ -184,7 +253,17 @@ export function LedgerTools({ notes, transactions, onEdit, onDeleteNote, onTrans
 export function BackupTools({ state, events, onRestore }) {
   const [message, setMessage] = useState("");
   return <section className="panel workspace-section"><h2>Workspace backup</h2>
-    <WorkspaceButton variant="primary" icon="download" onClick={() => downloadFile("voxnexus-backup.json", JSON.stringify({ state, events }, null, 2), "application/json")}>Download backup</WorkspaceButton>
+    <div>
+      <ProgressButton
+        variant="primary"
+        icon={Download}
+        label="Download backup"
+        progressLabel="Packaging..."
+        doneLabel="Downloaded"
+        duration={450}
+        onClick={() => downloadFile("voxnexus-backup.json", JSON.stringify({ state, events }, null, 2), "application/json")}
+      />
+    </div>
     <label>Restore backup<input type="file" accept=".json,application/json" onChange={async (event) => {
       const input = event.target;
       const file = input.files?.[0];

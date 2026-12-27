@@ -55,6 +55,20 @@ import {
 import "./App.css";
 import "./Workspace.css";
 import "./Theme.css";
+import "./Interactions.css";
+import "./Polish.css";
+import PagePreview from "./components/PagePreview";
+import {
+  ButtonMenu,
+  DragTiltGrid,
+  ElasticPull,
+  GlidingTabs,
+  LiquidHeart,
+  ProgressButton,
+  SearchUnroll,
+  SkeletonHandoff,
+  SquashToggle,
+} from "./components/Interactions";
 
 const VIEWS = [
   { id: "dashboard", label: "Dashboard", icon: LayoutDashboard, level: "LEVEL 1" },
@@ -80,6 +94,7 @@ export default function App() {
   const [events, setEvents] = useState(readEvents);
   const [review, setReview] = useState(null);
   const [dialog, setDialog] = useState("");
+  const [searchOpen, setSearchOpen] = useState(false);
   const [globalQuery, setGlobalQuery] = useState("");
   const [focusTarget, setFocusTarget] = useState(null);
   const [notice, setNotice] = useState("");
@@ -90,6 +105,17 @@ export default function App() {
   const [hiddenWidgets, setHiddenWidgets] = useState(() => {
     try { const value = JSON.parse(localStorage.getItem("voxnexus-widgets") || "[]"); return Array.isArray(value) ? value : []; } catch { return []; }
   });
+  const [favorites, setFavorites] = useState(() => {
+    try { const value = JSON.parse(localStorage.getItem("voxnexus-favorites") || "[]"); return Array.isArray(value) ? value : []; } catch { return []; }
+  });
+  const [widgetOrder, setWidgetOrder] = useState(() => {
+    const defaults = ["Expenses", "Tasks", "Receivables", "Notes"];
+    try {
+      const value = JSON.parse(localStorage.getItem("voxnexus-widget-order") || "[]");
+      return Array.isArray(value) && value.length === 4 ? value : defaults;
+    } catch { return defaults; }
+  });
+  const [memoryLoading, setMemoryLoading] = useState(false);
 
  const [draft, setDraft] = useState(() => {
    try { return localStorage.getItem("voxnexus-draft") || ""; } catch { return ""; }
@@ -123,12 +149,14 @@ const [transcript, setTranscript] = useState("");
     try {
       localStorage.setItem("voxnexus-range", range);
       localStorage.setItem("voxnexus-widgets", JSON.stringify(hiddenWidgets));
+      localStorage.setItem("voxnexus-favorites", JSON.stringify(favorites));
+      localStorage.setItem("voxnexus-widget-order", JSON.stringify(widgetOrder));
     } catch { /* preferences remain in memory */ }
-  }, [range, hiddenWidgets]);
+  }, [range, hiddenWidgets, favorites, widgetOrder]);
   useEffect(() => {
     function onKey(event) {
       if (showApp && (event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
-        event.preventDefault(); setDialog("search");
+        event.preventDefault(); setSearchOpen((prev) => !prev);
       }
     }
     window.addEventListener("keydown", onKey);
@@ -144,7 +172,25 @@ const [transcript, setTranscript] = useState("");
     setFocusTarget({ ...result });
     setView(result.view);
     setDialog("");
+    setSearchOpen(false);
     setGlobalQuery("");
+  }
+
+  function toggleFavorite(noteId) {
+    setFavorites((current) =>
+      current.includes(noteId) ? current.filter((id) => id !== noteId) : [noteId, ...current]
+    );
+  }
+
+  function handleWorkspaceSync() {
+    setState((current) => ({ ...current }));
+    setNotice("Workspace synced.");
+  }
+
+  function handleMemoryAsk() {
+    setMemoryLoading(true);
+    setAsked(query);
+    setTimeout(() => setMemoryLoading(false), 340);
   }
   useEffect(() => {
     if (!notice) return;
@@ -277,6 +323,13 @@ const [transcript, setTranscript] = useState("");
 
   const currentView = VIEWS.find((item) => item.id === view);
 
+  useEffect(() => {
+    if (typeof document === "undefined") return;
+    document.title = showApp
+      ? `${currentView?.label || "Workspace"} — VoxNexus`
+      : "VoxNexus — Personal Intelligence Workspace";
+  }, [showApp, currentView]);
+
   if (!showApp) {
     return <LandingPage onLaunch={() => setShowApp(true)} />;
   }
@@ -300,25 +353,23 @@ const [transcript, setTranscript] = useState("");
         <div className="workspace-label">WORKSPACE</div>
 
         <nav className="sidebar-nav" aria-label="Workspace navigation">
-          {VIEWS.map((item) => {
-            const Icon = item.icon;
-
-            return (
-              <button
-                key={item.id}
-                className={`nav-item ${view === item.id ? "active" : ""}`}
-                onClick={() => { setView(item.id); setMenuOpen(false); }}
-                aria-current={view === item.id ? "page" : undefined}
-              >
-                <Icon size={19} />
-                <span>{item.label}</span>
-
-                {view === item.id && (
-                  <ChevronRight size={16} className="nav-chevron" />
-                )}
-              </button>
-            );
-          })}
+          <GlidingTabs
+            orientation="vertical"
+            ariaLabel="Workspace navigation"
+            items={VIEWS}
+            activeId={view}
+            onChange={(id) => { setView(id); setMenuOpen(false); }}
+            renderItem={(item, active) => {
+              const Icon = item.icon;
+              return (
+                <>
+                  <Icon size={19} aria-hidden="true" />
+                  <span>{item.label}</span>
+                  {active && <ChevronRight size={16} className="nav-chevron" aria-hidden="true" />}
+                </>
+              );
+            }}
+          />
         </nav>
 
         <div className="sidebar-bottom">
@@ -357,11 +408,21 @@ const [transcript, setTranscript] = useState("");
           </div>
 
           <div className="topbar-right">
-            <button className="theme-toggle" type="button" aria-label={theme === "dark" ? "Switch to light theme" : "Switch to dark theme"}
-              title={theme === "dark" ? "Light theme" : "Dark theme"} onClick={() => setTheme(theme === "dark" ? "light" : "dark")}>
-              {theme === "dark" ? <Sun size={18} /> : <Moon size={18} />}
-            </button>
-            <WorkspaceButton icon="search" className="workspace-top-button" onClick={() => setDialog("search")} aria-label="Search workspace"><span>Search</span></WorkspaceButton>
+            <SquashToggle
+              checked={theme === "dark"}
+              onChange={(isDark) => setTheme(isDark ? "dark" : "light")}
+              ariaLabel={theme === "dark" ? "Switch to light theme" : "Switch to dark theme"}
+              onIcon={<Moon size={11} aria-hidden="true" />}
+              offIcon={<Sun size={11} aria-hidden="true" />}
+            />
+            <SearchUnroll
+              open={searchOpen}
+              onOpenChange={setSearchOpen}
+              value={globalQuery}
+              onChange={setGlobalQuery}
+              results={globalQuery.trim() ? searchWorkspace(state.notes, state.transactions || [], events, globalQuery) : []}
+              onSelectResult={openResult}
+            />
             <div className="date-display">
               <CalendarDays size={16} />
               <span>{today}</span>
@@ -378,49 +439,89 @@ const [transcript, setTranscript] = useState("");
           </div>
         </header>
 
+        <ElasticPull onRefresh={handleWorkspaceSync}>
         <div className="page-content">
           <div className="page-heading">
-            <div>
-              <p className="eyebrow">YOUR PERSONAL COMMAND CENTRE</p>
+            <div className="page-heading-main">
+              <PagePreview view={view} />
+              <div className="page-heading-copy">
+                <p className="eyebrow">YOUR PERSONAL COMMAND CENTRE</p>
 
-              <h1>
-   {view === "dashboard"
-    ? "Good to see you."
-    : currentView?.label}
-         </h1>
+                <h1>
+                  {view === "dashboard"
+                    ? "Good to see you."
+                    : currentView?.label}
+                </h1>
 
-              <p className="page-subtitle">
-                {view === "dashboard" &&
-                  "Welcome to your personal command centre.Here's what's happening today."}
+                <p className="page-subtitle">
+                  {view === "dashboard" &&
+                    "Welcome to your personal command centre. Here's what's happening today."}
 
-                {view === "capture" &&
-                  "Capture your thoughts. Let VoxNexus organise the rest."}
+                  {view === "capture" &&
+                    "Capture your thoughts. Let VoxNexus organise the rest."}
 
-                {view === "ledger" &&
-                  "Everything you have captured, organised in one place."}
+                  {view === "tasks" &&
+                    "Track pending follow-ups, deadlines, and priority tasks."}
 
-                {view === "dispatch" &&
-                  "Your prepared actions and progress reports."}
+                  {view === "ledger" &&
+                    "Everything you have captured, organised in one place."}
 
-                {view === "calendar" &&
-                  "Manage your schedule and upcoming events."}
+                  {view === "dispatch" &&
+                    "Your prepared actions and progress reports."}
 
-                {view === "memory" &&
-                  "Find information from the notes you have saved."}
+                  {view === "calendar" &&
+                    "Manage your schedule and upcoming events."}
 
-                {view === "insights" &&
-                  "A clearer picture of your activity and spending."}
-              </p>
+                  {view === "memory" &&
+                    "Find information from the notes you have saved."}
+
+                  {view === "insights" &&
+                    "A clearer picture of your activity and spending."}
+
+                  {view === "settings" &&
+                    "Back up, export, or restore your local browser workspace."}
+                </p>
+              </div>
             </div>
 
             {view !== "capture" && (
-              <button
-                className="button button-primary"
-                onClick={() => setView("capture")}
-              >
-                <Plus size={17} />
-                New note
-              </button>
+              <div className="page-heading-actions">
+                <ButtonMenu
+                triggerLabel="New note"
+                triggerIcon={Plus}
+                align="right"
+                items={[
+                  {
+                    id: "quick-capture",
+                    label: "Capture note",
+                    detail: "Voice or text quick entry",
+                    icon: Mic,
+                    onSelect: () => setView("capture"),
+                  },
+                  {
+                    id: "quick-transaction",
+                    label: "Add transaction",
+                    detail: "Record expense or income",
+                    icon: Wallet,
+                    onSelect: () => setView("ledger"),
+                  },
+                  {
+                    id: "quick-calendar",
+                    label: "Schedule event",
+                    detail: "Add reminder to calendar",
+                    icon: CalendarDays,
+                    onSelect: () => setView("calendar"),
+                  },
+                  {
+                    id: "quick-memory",
+                    label: "Ask memory",
+                    detail: "Search past notes & people",
+                    icon: Brain,
+                    onSelect: () => setView("memory"),
+                  },
+                ]}
+              />
+              </div>
             )}
           </div>
 
@@ -438,6 +539,10 @@ const [transcript, setTranscript] = useState("");
     setRange={setRange}
     hiddenWidgets={hiddenWidgets}
     setHiddenWidgets={setHiddenWidgets}
+    widgetOrder={widgetOrder}
+    setWidgetOrder={setWidgetOrder}
+    favorites={favorites}
+    onToggleFavorite={toggleFavorite}
     onTaskUpdate={updateTask}
   />
 )}
@@ -478,12 +583,14 @@ const [transcript, setTranscript] = useState("");
     onDeleteNote={deleteNote}
   />
           <LedgerTools key={focusTarget?.view === "ledger" ? focusTarget.target : "ledger"} notes={state.notes} transactions={state.transactions || []}
+            favorites={favorites}
+            onToggleFavorite={toggleFavorite}
             onEdit={(note) => setReview({ note, existing: true })}
-            onDeleteNote={(id) => { if (window.confirm("Delete this note?")) deleteNote(id); }}
+            onDeleteNote={(id) => deleteNote(id)}
             onTransaction={(item) => { setState((current) => ({ ...current, transactions: current.transactions.map((x) => x.id === item.id ? item : x) })); setNotice("Transaction updated."); }}
-            onDeleteTransaction={(id) => { if (window.confirm("Delete this transaction?")) {
+            onDeleteTransaction={(id) => {
               setState((current) => ({ ...current, transactions: current.transactions.filter((x) => x.id !== id) })); setNotice("Transaction deleted.");
-            } }}
+            }}
             onPaid={(id, index, paid) => setState((current) => ({ ...current, notes: current.notes.map((note) => note.id !== id ? note : {
               ...note, receivables: note.receivables.map((item, i) => i === index ? { ...item, paid } : item),
             }) }))}
@@ -506,7 +613,8 @@ const [transcript, setTranscript] = useState("");
             <Memory
               query={query}
               setQuery={setQuery}
-              onAsk={() => setAsked(query)}
+              onAsk={handleMemoryAsk}
+              loading={memoryLoading}
               answer={memory.answer}
               matches={memory.matches}
               asked={asked}
@@ -535,6 +643,7 @@ const [transcript, setTranscript] = useState("");
 )}
           </div>
         </div>
+        </ElasticPull>
       </main>
       {review && <Dialog title={review.existing ? "Edit note" : "Review note"} onClose={() => setReview(null)}>
         <NoteReview key={review.note.id} note={review.note} onSave={saveReview} onCancel={() => setReview(null)} />
@@ -594,7 +703,7 @@ function StatCard({ icon: Icon, label, value, detail }) {
 
 // Capture page with voice input.
 // Capture page with voice input.
-function Dashboard({ notes, insights, onNavigate, onOpenSection, onOpenEvent, events, transactions, range, setRange, hiddenWidgets, setHiddenWidgets, onTaskUpdate }) {
+function Dashboard({ notes, insights, onNavigate, onOpenSection, onOpenEvent, events, transactions, range, setRange, hiddenWidgets, setHiddenWidgets, widgetOrder = ["Expenses", "Tasks", "Receivables", "Notes"], setWidgetOrder, favorites = [], onToggleFavorite, onTaskUpdate }) {
   const periodStart = new Date();
   periodStart.setHours(0, 0, 0, 0);
   if (range === "Week") periodStart.setDate(periodStart.getDate() - (periodStart.getDay() + 6) % 7);
@@ -642,80 +751,132 @@ const taskProgress = allTasks.length
           actionLabel="Capture a note" onAction={() => onNavigate("capture")} />}
       </section>
       <div className="workspace-row dashboard-controls">
-        <label>Overview period <select value={range} onChange={(e) => setRange(e.target.value)}>
-          {["Day", "Week", "Month"].map((x) => <option key={x}>{x}</option>)}</select></label>
-        <details><summary>Customize cards</summary>
-          {["Expenses", "Tasks", "Receivables", "Notes"].map((name) => <label key={name}>
-            <input type="checkbox" checked={visible(name)} onChange={() => setHiddenWidgets((current) =>
-              current.includes(name) ? current.filter((x) => x !== name) : [...current, name])} /> {name}
-          </label>)}
-        </details>
-      </div>
-
-      <div className="dashboard-grid">
-  {visible("Expenses") && <article className="panel dashboard-card stat-expenses">
-    <div className="stat-card-top">
-      <span>Total expenses</span>
-      <div className="stat-icon">
-        <Wallet size={20} />
-      </div>
-    </div>
-    <strong className="stat-value">₹{periodInsights.totalSpent + manualSpent}</strong>
-    <WorkspaceButton variant="text" icon="money" onClick={() => onOpenSection("ledger-expenses")}>View transactions</WorkspaceButton>
-    <div className="stat-card-accent" />
-  </article>}
-
-  {visible("Tasks") && <article className="panel dashboard-card stat-tasks">
-    <div className="stat-card-top">
-      <span>Pending tasks</span>
-      <div className="stat-icon">
-        <Clock3 size={20} />
-      </div>
-    </div>
-    <strong className="stat-value">{insights.openTasks.length}</strong>
-    <span className="stat-detail">Tasks awaiting follow-up</span>
-    <WorkspaceButton variant="text" icon="task" onClick={() => onNavigate("tasks")}>Manage tasks</WorkspaceButton>
-
-    <div className="stat-progress">
-      <div className="stat-progress-heading">
-        <span>Task completion</span>
-        <strong>{taskProgress}%</strong>
-      </div>
-      <div className="stat-progress-track">
-        <div
-          className="stat-progress-fill"
-          style={{ width: `${taskProgress}%` }}
+        <div className="workspace-row">
+          <span className="field-label" style={{ margin: 0 }}>OVERVIEW PERIOD</span>
+          <GlidingTabs
+            ariaLabel="Overview period"
+            activeId={range}
+            onChange={setRange}
+            items={["Day", "Week", "Month"].map((x) => ({ id: x, label: x }))}
+          />
+        </div>
+        <ButtonMenu
+          triggerLabel="Customize cards"
+          triggerIcon={Settings}
+          variant="secondary"
+          align="right"
+          customContent={() => (
+            <>
+              {["Expenses", "Tasks", "Receivables", "Notes"].map((name) => (
+                <SquashToggle
+                  key={name}
+                  checked={visible(name)}
+                  label={name}
+                  onChange={() => setHiddenWidgets((current) =>
+                    current.includes(name) ? current.filter((x) => x !== name) : [...current, name])}
+                />
+              ))}
+            </>
+          )}
         />
       </div>
-    </div>
-  </article>}
 
-  {visible("Receivables") && <article className="panel dashboard-card stat-receivables">
-    <div className="stat-card-top">
-      <span>Money to collect</span>
-      <div className="stat-icon">
-        <ArrowDownRight size={20} />
-      </div>
-    </div>
-    <strong className="stat-value">₹{totalReceivables}</strong>
-    <span className="stat-detail">Recorded receivables</span>
-    <WorkspaceButton variant="text" icon="money" onClick={() => onOpenSection("ledger-receivables")}>Manage receivables</WorkspaceButton>
-    <div className="stat-card-accent" />
-  </article>}
+      <DragTiltGrid
+        items={widgetOrder
+          .filter((id) => visible(id))
+          .map((id) => ({ id, label: id }))}
+        onReorder={(visibleOrder) => {
+          const hidden = widgetOrder.filter((id) => !visible(id));
+          setWidgetOrder?.([...visibleOrder, ...hidden]);
+        }}
+        renderItem={(item, { dragHandle }) => {
+          if (item.id === "Expenses") {
+            return (
+              <article className="panel dashboard-card stat-expenses">
+                <div className="stat-card-top">
+                  <span>Total expenses</span>
+                  <div className="workspace-row" style={{ gap: "4px" }}>
+                    {dragHandle}
+                    <div className="stat-icon">
+                      <Wallet size={20} />
+                    </div>
+                  </div>
+                </div>
+                <strong className="stat-value">₹{periodInsights.totalSpent + manualSpent}</strong>
+                <WorkspaceButton variant="text" icon="money" onClick={() => onOpenSection("ledger-expenses")}>View transactions</WorkspaceButton>
+                <div className="stat-card-accent" />
+              </article>
+            );
+          }
+          if (item.id === "Tasks") {
+            return (
+              <article className="panel dashboard-card stat-tasks">
+                <div className="stat-card-top">
+                  <span>Pending tasks</span>
+                  <div className="workspace-row" style={{ gap: "4px" }}>
+                    {dragHandle}
+                    <div className="stat-icon">
+                      <Clock3 size={20} />
+                    </div>
+                  </div>
+                </div>
+                <strong className="stat-value">{insights.openTasks.length}</strong>
+                <span className="stat-detail">Tasks awaiting follow-up</span>
+                <WorkspaceButton variant="text" icon="task" onClick={() => onNavigate("tasks")}>Manage tasks</WorkspaceButton>
 
-  {visible("Notes") && <article className="panel dashboard-card stat-notes">
-    <div className="stat-card-top">
-    <span>Notes this {range.toLowerCase()}</span>
-      <div className="stat-icon">
-        <FileText size={20} />
-      </div>
-    </div>
-    <strong className="stat-value">{periodNotes.length}</strong>
-    <span className="stat-detail">Recently captured information</span>
-    <WorkspaceButton variant="text" icon="note" onClick={() => onOpenSection("ledger-notes")}>Open notes</WorkspaceButton>
-    <div className="stat-card-accent" />
-  </article>}
-</div>
+                <div className="stat-progress">
+                  <div className="stat-progress-heading">
+                    <span>Task completion</span>
+                    <strong>{taskProgress}%</strong>
+                  </div>
+                  <div className="stat-progress-track">
+                    <div
+                      className="stat-progress-fill"
+                      style={{ width: `${taskProgress}%` }}
+                    />
+                  </div>
+                </div>
+              </article>
+            );
+          }
+          if (item.id === "Receivables") {
+            return (
+              <article className="panel dashboard-card stat-receivables">
+                <div className="stat-card-top">
+                  <span>Money to collect</span>
+                  <div className="workspace-row" style={{ gap: "4px" }}>
+                    {dragHandle}
+                    <div className="stat-icon">
+                      <ArrowDownRight size={20} />
+                    </div>
+                  </div>
+                </div>
+                <strong className="stat-value">₹{totalReceivables}</strong>
+                <span className="stat-detail">Recorded receivables</span>
+                <WorkspaceButton variant="text" icon="money" onClick={() => onOpenSection("ledger-receivables")}>Manage receivables</WorkspaceButton>
+                <div className="stat-card-accent" />
+              </article>
+            );
+          }
+          return (
+            <article className="panel dashboard-card stat-notes">
+              <div className="stat-card-top">
+                <span>Notes this {range.toLowerCase()}</span>
+                <div className="workspace-row" style={{ gap: "4px" }}>
+                  {dragHandle}
+                  <div className="stat-icon">
+                    <FileText size={20} />
+                  </div>
+                </div>
+              </div>
+              <strong className="stat-value">{periodNotes.length}</strong>
+              <span className="stat-detail">Recently captured information</span>
+              <WorkspaceButton variant="text" icon="note" onClick={() => onOpenSection("ledger-notes")}>Open notes</WorkspaceButton>
+              <div className="stat-card-accent" />
+            </article>
+          );
+        }}
+      />
       <div className="two-column-layout dashboard-overview-grid">
   {/* RECENT ACTIVITY */}
   <article className="panel dashboard-overview-card">
@@ -747,6 +908,11 @@ const taskProgress = allTasks.length
               <strong>{formatDay(note.createdAt)}</strong>
               <p>{note.summary}</p>
             </div>
+            <LiquidHeart
+              active={favorites.includes(note.id)}
+              onToggle={() => onToggleFavorite?.(note.id)}
+              label={note.summary}
+            />
           </div>
         ))}
       </div>
@@ -933,15 +1099,16 @@ function Capture({
             Use sample
           </button>
 
-          <button
-            type="button"
-            className="button button-primary"
-            onClick={onProcess}
+          <ProgressButton
+            variant="primary"
+            icon={Sparkles}
+            label="Process note"
+            progressLabel="Extracting..."
+            doneLabel="Extracted"
+            duration={420}
             disabled={!draft.trim()}
-          >
-            <Sparkles size={17} />
-            Process note
-          </button>
+            onClick={onProcess}
+          />
         </div>
       </article>
 
@@ -1033,6 +1200,7 @@ function Ledger({
   const [date, setDate] = useState(
     new Date().toISOString().slice(0, 10)
   );
+  const [formError, setFormError] = useState("");
 
   const latest = notes[0];
 
@@ -1055,16 +1223,20 @@ function Ledger({
 
   function handleAddTransaction(event) {
     event.preventDefault();
+    setFormError("");
 
     const numericAmount = Number(amount);
 
-    if (
-      !numericAmount ||
-      numericAmount <= 0 ||
-      !Number.isFinite(numericAmount) ||
-      !description.trim() ||
-      !date
-    ) {
+    if (!numericAmount || numericAmount <= 0 || !Number.isFinite(numericAmount)) {
+      setFormError("Please enter an amount greater than zero.");
+      return;
+    }
+    if (!description.trim()) {
+      setFormError("Please enter a short description for this transaction.");
+      return;
+    }
+    if (!date) {
+      setFormError("Please choose a transaction date.");
       return;
     }
 
@@ -1129,31 +1301,21 @@ function Ledger({
        <form
   onSubmit={handleAddTransaction}
   className="content-stack transaction-form"
+  noValidate
 >
+          {formError && <p className="inline-error-banner" role="alert">{formError}</p>}
 
           <div className="field-group">
             <label className="field-label">TRANSACTION TYPE</label>
-            <div className="chips">
-              <button
-                type="button"
-                className={`button ${
-                  type === "income" ? "button-primary" : "button-secondary"
-                }`}
-                onClick={() => setType("income")}
-              >
-                Income
-              </button>
-
-              <button
-                type="button"
-                className={`button ${
-                  type === "expense" ? "button-primary" : "button-secondary"
-                }`}
-                onClick={() => setType("expense")}
-              >
-                Expense
-              </button>
-            </div>
+            <GlidingTabs
+              ariaLabel="Transaction type"
+              activeId={type}
+              onChange={setType}
+              items={[
+                { id: "income", label: "Income" },
+                { id: "expense", label: "Expense" },
+              ]}
+            />
           </div>
 
           <div className="field-group">
@@ -1219,10 +1381,15 @@ function Ledger({
             />
           </div>
 
-          <button type="submit" className="button button-primary">
-            <Plus size={17} />
-            Add transaction
-          </button>
+          <ProgressButton
+            type="submit"
+            variant="primary"
+            icon={Plus}
+            label="Add transaction"
+            progressLabel="Saving..."
+            doneLabel="Added"
+            duration={360}
+          />
 
         </form>
       </article>
@@ -1340,7 +1507,7 @@ function Highlight({ text, query }) {
     ? <mark key={index}>{part}</mark> : part);
 }
 
-function Memory({ query, setQuery, onAsk, answer, matches, asked, onOpen, onCapture }) {
+function Memory({ query, setQuery, onAsk, loading = false, answer, matches, asked, onOpen, onCapture }) {
   return (
     <section className="content-stack">
       <article className="panel memory-panel">
@@ -1387,15 +1554,17 @@ function Memory({ query, setQuery, onAsk, answer, matches, asked, onOpen, onCapt
           </button>
         </form>
 
-        {asked && (
-          <div className="memory-answer">
-            <div className="answer-label">
-              <Sparkles size={15} /> MEMORY RESULT
-            </div>
+        <SkeletonHandoff loading={loading} variant="lines">
+          {asked && (
+            <div className="memory-answer">
+              <div className="answer-label">
+                <Sparkles size={15} /> MEMORY RESULT
+              </div>
 
-            <p>{answer}</p>
-          </div>
-        )}
+              <p>{answer}</p>
+            </div>
+          )}
+        </SkeletonHandoff>
       </article>
 
       <div className="section-heading">
@@ -1407,31 +1576,33 @@ function Memory({ query, setQuery, onAsk, answer, matches, asked, onOpen, onCapt
         <span className="record-count">{matches.length} matches</span>
       </div>
 
-      {matches.length === 0 ? (
-        <EmptyState
-          title="No matching notes"
-          detail="Try another question or capture more notes."
-          actionLabel="Capture a note" onAction={onCapture}
-        />
-      ) : (
-        <div className="memory-results">
-          {matches.map((note) => (
-            <article className="memory-result" key={note.id}>
-              <div className="memory-result-icon">
-                <FileText size={18} />
-              </div>
+      <SkeletonHandoff loading={loading} variant="results">
+        {matches.length === 0 ? (
+          <EmptyState
+            title="No matching notes"
+            detail="Try another question or capture more notes."
+            actionLabel="Capture a note" onAction={onCapture}
+          />
+        ) : (
+          <div className="memory-results">
+            {matches.map((note) => (
+              <article className="memory-result" key={note.id}>
+                <div className="memory-result-icon">
+                  <FileText size={18} />
+                </div>
 
-              <div>
-                <strong>{formatDay(note.createdAt)}</strong>
-                <p><Highlight text={note.raw} query={asked} /></p>
-                <WorkspaceButton variant="text" icon="note" onClick={() => onOpen(note)}>Open source note</WorkspaceButton>
-              </div>
+                <div>
+                  <strong>{formatDay(note.createdAt)}</strong>
+                  <p className="hanging-quote"><span className="quote-mark-open">“</span><Highlight text={note.raw} query={asked} /><span className="quote-mark-close">”</span></p>
+                  <WorkspaceButton variant="text" icon="note" onClick={() => onOpen(note)}>Open source note</WorkspaceButton>
+                </div>
 
-              <ChevronRight size={17} />
-            </article>
-          ))}
-        </div>
-      )}
+                <ChevronRight size={17} />
+              </article>
+            ))}
+          </div>
+        )}
+      </SkeletonHandoff>
     </section>
   );
 }

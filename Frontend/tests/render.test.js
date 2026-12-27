@@ -23,6 +23,28 @@ test("workspace views render with existing note data", async () => {
     assert.match(render(badges.default, { status: "Completed" }), /status-pill-success/);
     assert.match(render(empty.default, { title: "No notes", detail: "Capture a note", onAction() {} }), /empty-illustration/);
     assert.match(render(app.default), /Launch VoxNexus/);
+    assert.match(render(app.default), /quote-mark-open/);
+    assert.match(render(app.default), /quote-mark-close/);
+
+    const interactions = await server.ssrLoadModule("/src/components/Interactions.jsx");
+    assert.match(render(interactions.SquashToggle, { checked: true, label: "Dark mode", onChange() {} }), /role="switch"/);
+    assert.match(render(interactions.HoldToDeleteButton, { label: "Hold to delete", onDelete() {} }), /hold-delete-btn/);
+    assert.match(render(interactions.GlidingTabs, { activeId: "a", items: [{ id: "a", label: "Day" }, { id: "b", label: "Week" }], onChange() {} }), /gliding-pill/);
+    assert.match(render(interactions.ButtonMenu, { triggerLabel: "New note", items: [{ id: "x", label: "Capture" }] }), /button-menu-surface/);
+    assert.match(render(interactions.SkeletonHandoff, { loading: true, variant: "transcript" }), /skeleton-stage/);
+    const readyHandoff = render(interactions.SkeletonHandoff, { loading: false, children: "Ready content" });
+    assert.match(readyHandoff, /skeleton-content-reveal/);
+    assert.match(readyHandoff, /Ready content/);
+    assert.doesNotMatch(readyHandoff, /skeleton-stage/);
+    assert.match(render(interactions.ProgressButton, { label: "Process note", onClick() {} }), /progress-morph-btn/);
+    assert.match(render(interactions.SearchUnroll, { open: true, value: "Rahul", results: [{ id: "1", type: "Note", title: "Met Rahul" }], onChange() {}, onOpenChange() {} }), /search-unroll-bar/);
+    assert.match(render(interactions.DragTiltGrid, { items: [{ id: "Expenses", label: "Expenses" }], onReorder() {}, renderItem: (item, { dragHandle }) => createElement("div", null, dragHandle, item.label) }), /drag-tilt-handle/);
+    assert.match(render(interactions.ElasticPull, { onRefresh() {} }, "Body"), /elastic-pull-root/);
+    assert.match(render(interactions.LiquidHeart, { active: true, onToggle() {}, label: "Note" }), /liquid-wave-front/);
+
+    const pagePreview = await server.ssrLoadModule("/src/components/PagePreview.jsx");
+    assert.match(render(pagePreview.default, { view: "dashboard" }), /page-preview-card/);
+    assert.match(render(pagePreview.default, { view: "calendar" }), /SCHEDULE/);
   } finally {
     await server.close();
   }

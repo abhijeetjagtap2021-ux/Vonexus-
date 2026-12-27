@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { HoldToDeleteButton } from "./Interactions";
 
 export default function VoiceRecorder({ onRecordingComplete }) {
   const [isRecording, setIsRecording] = useState(false);
@@ -60,7 +61,7 @@ export default function VoiceRecorder({ onRecordingComplete }) {
         setDuration((previous) => previous + 1);
       }, 1000);
     } catch (err) {
-      setError("Microphone access denied or unavailable.");
+      setError("Microphone access is blocked or unavailable. Allow microphone permission in your browser settings, or type your note above instead.");
       console.error(err);
     }
   }
@@ -129,7 +130,7 @@ export default function VoiceRecorder({ onRecordingComplete }) {
         )}
       </div>
 
-      {error && <p className="recording-error">{error}</p>}
+      {error && <p className="inline-error-banner" role="alert">{error}</p>}
 
       {audioURL && (
         <div className="audio-preview-card">
@@ -143,13 +144,12 @@ export default function VoiceRecorder({ onRecordingComplete }) {
 
           <audio controls src={audioURL} />
 
-          <button
-            type="button"
-            className="delete-recording-button"
-            onClick={clearRecording}
-          >
-            Delete recording
-          </button>
+          <HoldToDeleteButton
+            onDelete={clearRecording}
+            label="Hold to delete recording"
+            holdingLabel="Keep holding..."
+            className="delete-recording-hold"
+          />
         </div>
       )}
     </div>
