@@ -8,11 +8,16 @@ from dotenv import load_dotenv
 from flask import Flask, g, jsonify, request
 from flask_cors import CORS
 from groq import Groq
+from brain import brain
+
+
 
 load_dotenv()              # reads your .env file
 app = Flask(__name__)
 app.config["DATABASE"] = Path(__file__).with_name("calendar.db")
 CORS(app)
+app.register_blueprint(brain)            # NEW
+
 
 
 def get_db():
@@ -191,3 +196,4 @@ def transcribe():
 
 if __name__ == "__main__":
     app.run(debug=True)
+
