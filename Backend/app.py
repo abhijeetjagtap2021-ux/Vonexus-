@@ -37,6 +37,7 @@ def get_db():
 
 @app.teardown_appcontext
 def close_db(_error=None):
+    _ = _error
     db = g.pop("db", None)
     if db is not None:
         db.close()
@@ -99,7 +100,7 @@ def get_calendar_events():
 @app.route("/api/calendar/events", methods=["POST"])
 def create_calendar_event():
     event, error = validate_event(request.get_json(silent=True))
-    if error:
+    if error or event is None:
         return jsonify({"error": error}), 400
 
     db = get_db()
@@ -126,7 +127,7 @@ def create_calendar_event():
 @app.route("/api/calendar/events/<int:event_id>", methods=["PUT"])
 def update_calendar_event(event_id):
     event, error = validate_event(request.get_json(silent=True))
-    if error:
+    if error or event is None:
         return jsonify({"error": error}), 400
 
     db = get_db()

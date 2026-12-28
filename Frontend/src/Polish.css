@@ -602,3 +602,9 @@ blockquote {
     width: min(210px, 50vw);
   }
 }
+
+/* Keep the dashboard menu above the animated card grid. */
+.dashboard-controls {
+  position: relative;
+  z-index: 2;
+}
