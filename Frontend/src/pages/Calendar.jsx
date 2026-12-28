@@ -2,6 +2,11 @@ import { useState } from "react";
 import WorkspaceButton from "../components/WorkspaceButton";
 import { GlidingTabs, HoldToDeleteButton, SquashToggle } from "../components/Interactions";
 import {
+  createCalendarEvent,
+  deleteCalendarEvent,
+  updateCalendarEvent,
+} from "../services/api";
+import {
   CalendarDays,
   Plus,
   Clock,
@@ -92,7 +97,7 @@ export default function Calendar({
   }
 
   // Add or update an event
-  function handleSubmit(e) {
+  async function handleSubmit(e) {
     e.preventDefault();
     setFormError("");
 
@@ -114,31 +119,35 @@ export default function Calendar({
       reminderSent: false,
     };
 
-    if (editingId !== null) {
-      setEvents((current) =>
-        current.map((event) =>
-          event.id === editingId
-            ? { ...event, ...eventData }
-            : event
-        )
-      );
-    } else {
-      const count = repeat ? 8 : 1;
-      const start = new Date(date + "T12:00:00");
-      const baseId = Date.now();
-      const additions = Array.from({ length: count }, (_, index) => {
-        const occurrence = new Date(start);
-        occurrence.setDate(occurrence.getDate() + index * 7);
-        return { id: baseId + index, ...eventData, date: formatDateKey(occurrence) };
-      });
-      setEvents((current) => [...current, ...additions]);
-    }
+    try {
+      if (editingId !== null) {
+        const updatedEvent = await updateCalendarEvent(editingId, eventData);
+        setEvents((current) =>
+          current.map((event) => event.id === editingId ? updatedEvent : event)
+        );
+      } else {
+        const count = repeat ? 8 : 1;
+        const start = new Date(date + "T12:00:00");
+        const additions = Array.from({ length: count }, async (_, index) => {
+          const occurrence = new Date(start);
+          occurrence.setDate(occurrence.getDate() + index * 7);
+          return createCalendarEvent({
+            ...eventData,
+            date: formatDateKey(occurrence),
+          });
+        });
+        const createdEvents = await Promise.all(additions);
+        setEvents((current) => [...current, ...createdEvents]);
+      }
 
-    resetForm();
-    setNotificationStatus("Event saved.");
+      resetForm();
+      setNotificationStatus("Event saved.");
+    } catch (error) {
+      setFormError(error.message);
+    }
   }
   // Confirm and save an event suggested by Capture.
-function handleAcceptSuggestion() {
+async function handleAcceptSuggestion() {
   if (!suggestedEvent) return;
 
   const eventDateTime = new Date(
@@ -152,7 +161,6 @@ function handleAcceptSuggestion() {
   }
 
   const newEvent = {
-    id: Date.now(),
     title: suggestedEvent.title,
     date: suggestedEvent.date,
     time: suggestedEvent.time,
@@ -160,7 +168,13 @@ function handleAcceptSuggestion() {
     reminderSent: false,
   };
 
-  setEvents((current) => [...current, newEvent]);
+  try {
+    const savedEvent = await createCalendarEvent(newEvent);
+    setEvents((current) => [...current, savedEvent]);
+  } catch (error) {
+    setFormError(error.message);
+    return;
+  }
   setSelectedDate(suggestedEvent.date);
 
   setCurrentMonth(
@@ -185,10 +199,14 @@ function handleAcceptSuggestion() {
   }
 
   // Delete an event (confirmed via HoldToDeleteButton)
-  function handleDelete(id) {
-    setEvents((current) =>
-      current.filter((event) => event.id !== id)
-    );
+  async function handleDelete(id) {
+    try {
+      await deleteCalendarEvent(id);
+      setEvents((current) => current.filter((event) => event.id !== id));
+    } catch (error) {
+      setNotificationStatus(error.message);
+      return;
+    }
 
     if (editingId === id) {
       resetForm();
@@ -374,6 +392,7 @@ function handleAcceptSuggestion() {
             }}>Today</WorkspaceButton>
             <button
               type="button"
+              aria-label="Previous month"
               onClick={() => changeMonth(-1)}
             >
               ‹
@@ -388,6 +407,7 @@ function handleAcceptSuggestion() {
 
             <button
               type="button"
+              aria-label="Next month"
               onClick={() => changeMonth(1)}
             >
               ›

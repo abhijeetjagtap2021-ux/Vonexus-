@@ -1,14 +1,19 @@
 const API_BASE_URL = "http://localhost:5000";
+
+async function readResponse(response, fallbackMessage) {
+  const result = await response.json();
+  if (!response.ok) {
+    throw new Error(result.error || fallbackMessage);
+  }
+  return result;
+}
+
 export async function getCalendarEvents() {
   const response = await fetch(
     `${API_BASE_URL}/api/calendar/events`
   );
 
-  if (!response.ok) {
-    throw new Error("Unable to load calendar events");
-  }
-
-  return response.json();
+  return readResponse(response, "Unable to load calendar events");
 }
 
 export async function createCalendarEvent(event) {
@@ -23,12 +28,36 @@ export async function createCalendarEvent(event) {
     }
   );
 
-  if (!response.ok) {
-    throw new Error("Unable to create event");
-  }
-
-  return response.json();
+  return readResponse(response, "Unable to create event");
 }
+
+export async function updateCalendarEvent(id, event) {
+  const response = await fetch(
+    `${API_BASE_URL}/api/calendar/events/${id}`,
+    {
+      method: "PUT",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(event),
+    }
+  );
+
+  return readResponse(response, "Unable to update event");
+}
+
+export async function deleteCalendarEvent(id) {
+  const response = await fetch(
+    `${API_BASE_URL}/api/calendar/events/${id}`,
+    { method: "DELETE" }
+  );
+
+  if (!response.ok) {
+    const result = await response.json();
+    throw new Error(result.error || "Unable to delete event");
+  }
+}
+
 export async function transcribeAudio(audioBlob) {
   const formData = new FormData();
 
@@ -42,9 +71,5 @@ export async function transcribeAudio(audioBlob) {
     }
   );
 
-  if (!response.ok) {
-    throw new Error("Unable to transcribe audio");
-  }
-
-  return response.json();
+  return readResponse(response, "Unable to transcribe audio");
 }

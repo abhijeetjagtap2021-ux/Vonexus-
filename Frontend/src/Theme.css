@@ -215,7 +215,7 @@
 .app-shell[data-theme="dark"] .calendar-page .calendar-day.today:not(.selected) { color: var(--primary-dark) !important; }
 .app-shell[data-theme="dark"] mark { background: #555555; color: #ffffff; }
 .app-shell[data-theme="dark"] :is(.memory-search, .memory-search input, .reminder-select,
-  .reminder-select option, .month-navigation button, .month-navigation select,
+  .reminder-select option, .month-navigation > button, .month-navigation select,
   .calendar-page .selected-event-info, .calendar-page .event-modal-header button,
   .calendar-page .event-modal-actions button, .transcript-status, .recording-duration) {
   background: var(--surface-soft) !important;

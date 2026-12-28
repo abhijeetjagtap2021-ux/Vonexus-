@@ -1507,7 +1507,7 @@ button:disabled {
   text-align: center;
 }
 
-.month-navigation button {
+.month-navigation > button {
   width: 34px;
   height: 34px;
   border: 1px solid rgba(150, 135, 255, 0.3);
@@ -3373,7 +3373,7 @@ button:disabled {
   font-weight: 800;
 }
 
-.month-navigation button {
+.month-navigation > button {
   display: grid;
   place-items: center;
   width: 37px;
@@ -3385,7 +3385,7 @@ button:disabled {
   transition: all 0.2s ease;
 }
 
-.month-navigation button:hover {
+.month-navigation > button:hover {
   color: #ffffff;
   background: #299d85;
   border-color: #299d85;

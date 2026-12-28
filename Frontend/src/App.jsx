@@ -1,4 +1,9 @@
-import { transcribeAudio } from "./services/api";
+import {
+  createCalendarEvent,
+  getCalendarEvents,
+  transcribeAudio,
+  updateCalendarEvent,
+} from "./services/api";
 import Calendar from "./pages/Calendar";
 import LandingPage from "./LandingPage";
 import { useEffect, useMemo, useState } from "react";
@@ -138,6 +143,35 @@ const [transcript, setTranscript] = useState("");
   }, [theme]);
 
   useEffect(() => {
+    let cancelled = false;
+    async function loadCalendarEvents() {
+      try {
+        const savedEvents = await getCalendarEvents();
+        if (cancelled) return;
+
+        if (savedEvents.length === 0 && events.length > 0) {
+          const migratedEvents = await Promise.all(
+            events.map(({ title, date, time, reminder, reminderSent }) =>
+              createCalendarEvent({ title, date, time, reminder, reminderSent })
+            )
+          );
+          if (!cancelled) setEvents(migratedEvents);
+        } else {
+          setEvents(savedEvents);
+        }
+      } catch (error) {
+        if (!cancelled) {
+          setNotice(`Unable to load calendar events from backend: ${error.message}`);
+        }
+      }
+    }
+
+    loadCalendarEvents();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+  useEffect(() => {
     try {
       localStorage.setItem("voxnexus-events", JSON.stringify(events));
     } catch { setNotice("Unable to save calendar changes in this browser."); }
@@ -210,6 +244,13 @@ const [transcript, setTranscript] = useState("");
         try { new Notification("VoxNexus Reminder", { body: event.title + " is coming up." }); } catch { /* browser may not support desktop notifications */ }
       });
       setEvents((current) => current.map((event) => due.some((item) => item.id === event.id) ? { ...event, reminderSent: true } : event));
+      Promise.all(
+        due.map((event) =>
+          updateCalendarEvent(event.id, { ...event, reminderSent: true })
+        )
+      ).catch((error) => {
+        setNotice(`Unable to save reminder status: ${error.message}`);
+      });
     }
     check();
     const timer = setInterval(check, 15000);
