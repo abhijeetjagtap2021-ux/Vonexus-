@@ -1,7 +1,9 @@
 import {
   createCalendarEvent,
   getCalendarEvents,
+  saveLogToDatabase,
   transcribeAudio,
+  understandText,
   updateCalendarEvent,
 } from "./services/api";
 import Calendar from "./pages/Calendar";
@@ -310,26 +312,146 @@ const [transcript, setTranscript] = useState("");
     note.actions.map((action) => ({ ...action, note }))
   );
 
-  function beginReview(raw) {
-    if (!raw.trim()) return;
-    setReview({ note: parseNote(raw), existing: false });
+  function noteFromGemini(raw, result) {
+    const createdAt = new Date().toISOString();
+    const people = [];
+    const expenses = [];
+    const receivables = [];
+    const tasks = [];
+    let suggestedEvent = null;
+
+    function addUniquePerson(name, detail) {
+      const clean = (name || "").trim();
+      if (!clean) return;
+      const existing = people.find(
+        (person) => person.name.toLowerCase() === clean.toLowerCase()
+      );
+      if (existing) {
+        if (detail && !existing.detail.includes(detail)) {
+          existing.detail = `${existing.detail} · ${detail}`.trim();
+        }
+        return;
+      }
+      people.push({ name: clean, detail: detail || "Mentioned in a note" });
+    }
+
+    for (const item of result.items || []) {
+      if (item.type === "task" && item.title?.trim()) {
+        tasks.push({
+          title: item.title.trim(),
+          due: item.date || "This week",
+          date: item.date || "",
+          status: "open",
+        });
+        if (item.person) addUniquePerson(item.person, `Task: ${item.title}`);
+      } else if (item.type === "expense" && Number(item.amount) > 0) {
+        expenses.push({
+          amount: Number(item.amount),
+          description: item.title?.trim() || "Expense",
+          category: item.category || "General",
+        });
+        if (item.person) addUniquePerson(item.person, item.title);
+      } else if (
+        (item.type === "money_to_collect" || item.type === "payment_to_make") &&
+        Number(item.amount) > 0
+      ) {
+        const personName = item.person?.trim() || "Someone";
+        receivables.push({
+          person: personName,
+          amount: Number(item.amount),
+          reason: item.title?.trim() || "Pending payment",
+          kind: item.type,
+        });
+        addUniquePerson(
+          personName,
+          item.type === "money_to_collect"
+            ? `Owes ₹${item.amount}`
+            : `Pay ₹${item.amount}`
+        );
+      } else if (item.type === "contact" && item.person) {
+        addUniquePerson(item.person, item.title);
+      } else if (item.type === "event") {
+        if (item.person) addUniquePerson(item.person, `Event: ${item.title}`);
+        if (item.date && !suggestedEvent) {
+          suggestedEvent = {
+            title: item.title?.trim() || "New event",
+            date: item.date,
+            time: item.time || "09:00",
+            reminder: 15,
+          };
+        }
+      }
+    }
+
+    const note = {
+      id: `${createdAt}-${raw.slice(0, 24)}`,
+      raw: raw.trim(),
+      createdAt,
+      weekKind: "live",
+      summary: raw.trim().length > 160 ? `${raw.trim().slice(0, 157)}…` : raw.trim(),
+      suggestion: "",
+      people,
+      expenses,
+      receivables,
+      tasks,
+      actions: [],
+      suggestedEvent,
+    };
+    note.actions = actionsForNote(note);
+    return note;
   }
 
-  function saveReview(edited) {
+  async function beginReview(raw) {
+    if (!raw.trim()) return;
+    setNotice("Asking Gemini to understand your note...");
+    try {
+      const result = await understandText(raw, false);
+      if (result.intent === "QUERY") {
+        setQuery(raw.trim());
+        setAsked(raw.trim());
+        setView("memory");
+        setNotice("That sounded like a question — opened Memory.");
+        return;
+      }
+      setNotice("");
+      setReview({ note: noteFromGemini(raw, result), existing: false });
+    } catch (error) {
+      console.error("Gemini error:", error);
+      setNotice("Backend offline — used basic local parser instead.");
+      setReview({ note: parseNote(raw), existing: false });
+    }
+  }
+
+  async function saveReview(edited) {
     const note = { ...edited, actions: actionsForNote(edited) };
-    setState((current) => ({ ...current, notes: review.existing
-      ? current.notes.map((item) => item.id === note.id ? note : item)
-      : [note, ...current.notes] }));
-    if (!review.existing) setDraft("");
-    const suggestion = !review.existing && parseCalendarSuggestion(note.raw);
+    const isNew = !review.existing;
+    setState((current) => ({
+      ...current,
+      notes: isNew
+        ? [note, ...current.notes]
+        : current.notes.map((item) => (item.id === note.id ? note : item)),
+    }));
+    if (isNew) setDraft("");
+    const suggestion =
+      isNew && (note.suggestedEvent || parseCalendarSuggestion(note.raw));
     setReview(null);
-    setNotice("Note saved.");
+
+    if (isNew) {
+      try {
+        await saveLogToDatabase(note);
+        setNotice("Note saved to SQLite database!");
+      } catch (error) {
+        setNotice(`Saved locally only (backend error: ${error.message})`);
+      }
+    } else {
+      setNotice("Note updated.");
+    }
+
     if (suggestion) {
       setPendingCalendarEvent(suggestion);
       setView("calendar");
     } else setView("ledger");
   }
-
   function updateTask(noteId, index, changes) {
     setState((current) => ({ ...current, notes: current.notes.map((note) => note.id !== noteId ? note : {
       ...note, tasks: note.tasks.map((task, i) => i === index ? { ...task, ...changes } : task),

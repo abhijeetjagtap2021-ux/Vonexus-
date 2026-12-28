@@ -9,7 +9,7 @@ from flask import Flask, g, jsonify, request
 from flask_cors import CORS
 from groq import Groq
 from brain import brain
-
+from database import init_db
 
 
 load_dotenv()              # reads your .env file
@@ -17,6 +17,7 @@ app = Flask(__name__)
 app.config["DATABASE"] = Path(__file__).with_name("calendar.db")
 CORS(app)
 app.register_blueprint(brain)            # NEW
+init_db()
 
 
 
