@@ -6,7 +6,8 @@ import {
 } from "./services/api";
 import Calendar from "./pages/Calendar";
 import LandingPage from "./LandingPage";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import VoiceRecorder from "./components/VoiceRecorder";
 import TranscriptPreview from "./components/TranscriptPreview";
 import { ActionDraft, BackupTools, Dialog, LedgerTools, NoteReview, TasksPage } from "./components/WorkspaceControls";
@@ -95,6 +96,24 @@ export default function App() {
   const [theme, setTheme] = useState(() => {
     try { return localStorage.getItem("voxnexus-theme") === "dark" ? "dark" : "light"; } catch { return "light"; }
   });
+  const themeTransition = useRef(null);
+  function changeTheme(isDark) {
+    const nextTheme = isDark ? "dark" : "light";
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    themeTransition.current?.skipTransition();
+    if (!document.startViewTransition || reducedMotion) {
+      setTheme(nextTheme);
+      return;
+    }
+    const transition = document.startViewTransition(() => {
+      flushSync(() => setTheme(nextTheme));
+    });
+    themeTransition.current = transition;
+    transition.ready.catch(() => {});
+    transition.finished.catch(() => {}).finally(() => {
+      if (themeTransition.current === transition) themeTransition.current = null;
+    });
+  }
   const [pendingCalendarEvent, setPendingCalendarEvent] = useState(null);
   const [events, setEvents] = useState(readEvents);
   const [review, setReview] = useState(null);
@@ -451,7 +470,9 @@ const [transcript, setTranscript] = useState("");
           <div className="topbar-right">
             <SquashToggle
               checked={theme === "dark"}
-              onChange={(isDark) => setTheme(isDark ? "dark" : "light")}
+              onChange={changeTheme}
+              className="theme-switch"
+              smooth
               ariaLabel={theme === "dark" ? "Switch to light theme" : "Switch to dark theme"}
               onIcon={<Moon size={11} aria-hidden="true" />}
               offIcon={<Sun size={11} aria-hidden="true" />}

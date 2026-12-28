@@ -7,13 +7,17 @@ const useIsomorphicLayoutEffect = typeof window !== "undefined" ? useLayoutEffec
  * 1. TOGGLE SQUASH
  * Tactile pill switch whose thumb squashes horizontally mid-flight and springs into place.
  */
-export function SquashToggle({ checked, onChange, label, ariaLabel, id, className = "", onIcon, offIcon }) {
+export function SquashToggle({ checked, onChange, label, ariaLabel, id, className = "", onIcon, offIcon, smooth = false }) {
   const [squashing, setSquashing] = useState(false);
   const timerRef = useRef(null);
 
   useEffect(() => () => clearTimeout(timerRef.current), []);
 
   function handleToggle() {
+    if (smooth) {
+      onChange?.(!checked);
+      return;
+    }
     setSquashing(true);
     clearTimeout(timerRef.current);
     timerRef.current = setTimeout(() => setSquashing(false), 320);
@@ -33,7 +37,10 @@ export function SquashToggle({ checked, onChange, label, ariaLabel, id, classNam
       >
         <span className="squash-toggle-track">
           <span className="squash-toggle-thumb">
-            {checked ? onIcon : offIcon}
+            {smooth ? <>
+              <span className="toggle-icon toggle-icon-on" aria-hidden="true">{onIcon}</span>
+              <span className="toggle-icon toggle-icon-off" aria-hidden="true">{offIcon}</span>
+            </> : checked ? onIcon : offIcon}
           </span>
         </span>
       </button>

@@ -608,3 +608,58 @@ blockquote {
   position: relative;
   z-index: 2;
 }
+
+/* Animate theme changes as a single view and keep the switch on the compositor. */
+::view-transition-group(root) {
+  animation-duration: 360ms;
+  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.theme-switch .squash-toggle-thumb {
+  position: relative;
+  transition: transform 320ms cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+
+.theme-switch .toggle-icon {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  transition: opacity 180ms ease, transform 280ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.theme-switch .toggle-icon-on,
+.theme-switch .is-on .toggle-icon-off {
+  opacity: 0;
+  transform: rotate(-35deg) scale(0.65);
+}
+
+.theme-switch .toggle-icon-off,
+.theme-switch .is-on .toggle-icon-on {
+  opacity: 1;
+  transform: rotate(0) scale(1);
+}
+
+@supports not selector(::view-transition) {
+  @media (prefers-reduced-motion: no-preference) {
+    .app-shell,
+    .app-shell :is(.sidebar, .topbar, .panel, .dashboard-card, .workspace-dialog,
+      .button-secondary, .notification-button, .nav-item, .workspace-item) {
+      transition: background-color 280ms ease, border-color 280ms ease, color 280ms ease;
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(root),
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation-duration: 0.01ms;
+  }
+
+  .theme-switch .squash-toggle-thumb,
+  .theme-switch .squash-toggle-track,
+  .theme-switch .toggle-icon {
+    transition: none;
+  }
+}
